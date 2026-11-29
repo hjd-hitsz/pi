@@ -1,4 +1,5 @@
 import { stripBom } from "@earendil-works/pi-coding-agent/host-support/utils/text";
+import { isWSL } from "@earendil-works/pi-coding-agent/host-support/utils/wsl";
 import { existsSync, readFileSync } from "fs";
 import { join } from "path";
 import { Compile } from "typebox/compile";
@@ -17,7 +18,7 @@ export function useWindowsKeybindings(
 	platform: NodeJS.Platform = process.platform,
 	env: NodeJS.ProcessEnv = process.env,
 ): boolean {
-	return platform === "win32" || (platform === "linux" && Boolean(env.WSL_DISTRO_NAME || env.WSL_INTEROP));
+	return platform === "win32" || isWSL(platform, env);
 }
 
 const windowsKeybindings = useWindowsKeybindings();

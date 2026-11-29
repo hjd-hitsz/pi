@@ -5,7 +5,6 @@
 import type { Api, Model } from "@earendil-works/pi-ai";
 import { formatNoModelsAvailableMessage } from "@earendil-works/pi-coding-agent/host-support/core/auth-guidance";
 import type { ModelRuntime } from "@earendil-works/pi-coding-agent/host-support/core/model-runtime";
-import chalk from "chalk";
 import { fuzzyFilter } from "../../index.ts";
 
 /**
@@ -31,11 +30,6 @@ export async function listModels(
 	searchPattern?: string,
 	signal?: AbortSignal,
 ): Promise<void> {
-	const loadError = modelRuntime.getError();
-	if (loadError) {
-		console.error(chalk.yellow(`Warning: errors loading models.json:\n${loadError}`));
-	}
-
 	const models = [...(await modelRuntime.getAvailable(undefined, { signal }))];
 
 	if (models.length === 0) {
