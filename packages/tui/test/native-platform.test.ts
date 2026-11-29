@@ -83,7 +83,9 @@ test("Linux loads X11 lazily and rechecks DISPLAY", { skip: !["arm64", "x64"].in
 		getImage: t.mock.fn(async () => null),
 	};
 	const module = new Module(modulePath);
-	module.exports = helper;
+	// Bracket access: Biome reads `module.exports =` as an export in a vitest file, because vitest is a
+	// devDependency of this package. This is a CommonJS stub for the native clipboard module.
+	module["exports"] = helper;
 	require.cache[modulePath] = module;
 	process.env.DISPLAY = ":0";
 	const clipboard = getNativeClipboard()!;

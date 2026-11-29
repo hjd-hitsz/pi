@@ -24,7 +24,9 @@
 		"build:native:darwin": "native/darwin/build.sh",
 		"build:native:linux": "native/linux/build.sh",
 		"build:native:win32": "node native/win32/build.mjs",
-		"test": "node --test --test-reporter=dot --test-reporter-destination=stdout test/*.test.ts",
+		"test": "npm run test:node && npm run test:vitest",
+		"test:node": "node --test --test-reporter=dot --test-reporter-destination=stdout test/*.test.ts",
+		"test:vitest": "vitest --run",
 		"prepublishOnly": "npm run clean && npm run build"
 	},
 	"files": [
@@ -90,6 +92,7 @@
 		"@types/node": "22.19.19",
 		"@types/proper-lockfile": "4.1.4",
 		"@types/semver": "7.7.1",
-		"@xterm/headless": "5.5.0"
+		"@xterm/headless": "5.5.0",
+		"vitest": "4.1.12"
 	}
 }
