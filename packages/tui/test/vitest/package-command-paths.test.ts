@@ -1231,6 +1231,35 @@ else {
 		}
 	});
 
+	it("still runs a configured self-update command when the release channel publishes a different package", async () => {
+		const targetVersion = getNewerPatchVersion();
+		const { recordPath } = prepareSelfUpdateCommand(targetVersion);
+		vi.stubEnv("PI_SELF_UPDATE_COMMAND", "pi-wrapper upgrade {installSpec} {version}");
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => Response.json({ packageName: "@other-scope/pi", version: targetVersion })),
+		);
+		const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+		const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+		await expect(runPackageCommandDirectly(["update", "--self"])).resolves.toBeUndefined();
+
+		// The user's own command is explicit intent, so it runs with the host package name; only the
+		// uninstall+install path that would replace the host package is refused.
+		expect(JSON.parse(readFileSync(recordPath, "utf8")) as string[]).toEqual([
+			"upgrade",
+			`${PACKAGE_NAME}@${targetVersion}`,
+			targetVersion,
+		]);
+		const stderr = errorSpy.mock.calls.map(([message]) => String(message)).join("\n");
+		expect(stderr).toContain("does not publish");
+		expect(stderr).not.toContain("is not updated from");
+		expect(process.exitCode).toBeUndefined();
+
+		logSpy.mockRestore();
+		errorSpy.mockRestore();
+	});
+
 	it("prints a pnpm metadata hint when self-update fails", async () => {
 		const globalRoot = join(tempDir, "pnpm", "global", "v11");
 		const selfPackageDir = join(globalRoot, "node_modules", ...PACKAGE_NAME.split("/"));

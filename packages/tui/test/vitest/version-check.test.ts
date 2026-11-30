@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { allowNetwork } from "../../../coding-agent/test/test-network-env.ts";
+import { PACKAGE_NAME } from "../../src/host/config.ts";
 import {
 	checkForNewPiVersion,
 	comparePackageVersions,
@@ -109,6 +110,21 @@ describe("version checks", () => {
 		vi.stubGlobal("fetch", fetchMock);
 
 		await expect(getLatestPiRelease("1.2.3")).resolves.toEqual({ note: "**Read this**", version: "1.2.4" });
+	});
+
+	it("does not report a newer version from a channel that publishes a different package", async () => {
+		const fetchMock = vi.fn(async () => Response.json({ packageName: "@other-scope/pi", version: "1.2.4" }));
+		vi.stubGlobal("fetch", fetchMock);
+
+		await expect(getLatestPiRelease("1.2.3")).resolves.toEqual({ packageName: "@other-scope/pi", version: "1.2.4" });
+		await expect(checkForNewPiVersion("1.2.3")).resolves.toBeUndefined();
+	});
+
+	it("reports a newer version when the channel publishes this host package", async () => {
+		const fetchMock = vi.fn(async () => Response.json({ packageName: PACKAGE_NAME, version: "1.2.4" }));
+		vi.stubGlobal("fetch", fetchMock);
+
+		await expect(checkForNewPiVersion("1.2.3")).resolves.toEqual({ packageName: PACKAGE_NAME, version: "1.2.4" });
 	});
 
 	it("skips automatic api calls when version checks are disabled", async () => {

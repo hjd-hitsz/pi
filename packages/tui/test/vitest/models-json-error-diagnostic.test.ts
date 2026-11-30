@@ -3,13 +3,15 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { ENV_AGENT_DIR } from "@earendil-works/pi-coding-agent/host-support/config";
+import { createAgentSessionServices } from "@earendil-works/pi-coding-agent/host-support/core/agent-session-services";
 import { afterEach, describe, expect, it } from "vitest";
-import { ENV_AGENT_DIR } from "../src/config.ts";
-import { createAgentSessionServices } from "../src/core/agent-session-services.ts";
 
-const cliPath = resolve(__dirname, "../src/cli.ts");
+const cliPath = resolve(__dirname, "../../src/host/cli.ts");
 // --import takes a module specifier, not a filesystem path.
-const sourceResolverUrl = pathToFileURL(resolve(__dirname, "../src/experimental/source-resolver.ts")).href;
+const sourceResolverUrl = pathToFileURL(
+	resolve(__dirname, "../../../coding-agent/src/experimental/source-resolver.ts"),
+).href;
 const tempDirs: string[] = [];
 
 afterEach(() => {

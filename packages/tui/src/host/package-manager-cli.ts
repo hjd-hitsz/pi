@@ -51,7 +51,12 @@ import {
 	type SelfUpdateCommand,
 	type SelfUpdatePackageTarget,
 } from "./self-update.ts";
-import { formatVersionCheckError, getLatestPiRelease, isNewerPackageVersion } from "./utils/version-check.ts";
+import {
+	formatVersionCheckError,
+	getLatestPiRelease,
+	isNewerPackageVersion,
+	publishesHostPackage,
+} from "./utils/version-check.ts";
 import {
 	cleanupWindowsSelfUpdateQuarantine,
 	quarantineWindowsNativeDependencies,
@@ -762,7 +767,7 @@ async function getSelfUpdatePlan(force: boolean): Promise<SelfUpdatePlan> {
 
 	// The release channel advertises the package it publishes. Only a channel that publishes this
 	// host package can update this installation; a different one is someone else's distribution.
-	if (latestRelease.packageName && latestRelease.packageName !== PACKAGE_NAME) {
+	if (!publishesHostPackage(latestRelease)) {
 		return {
 			packageName: PACKAGE_NAME,
 			installSpec: `${PACKAGE_NAME}@${latestRelease.version}`,
@@ -1223,6 +1228,18 @@ export async function handlePackageCommand(
 					const selfUpdatePlan = await getSelfUpdatePlan(options.force);
 					if (!selfUpdatePlan.shouldRun) {
 						if (selfUpdatePlan.foreignChannelPackageName) {
+							// A configured command is explicit user intent, so it still runs when the
+							// channel publishes a different package; only the uninstall+install path
+							// that would replace the host package is refused.
+							if (configuredSelfUpdateArgv) {
+								console.error(
+									chalk.dim(
+										`The ${selfUpdatePlan.foreignChannelPackageName} release channel does not publish ${PACKAGE_NAME}; running the configured self-update command.`,
+									),
+								);
+								await runConfiguredSelfUpdate(configuredSelfUpdateArgv, selfUpdatePlan);
+								return true;
+							}
 							printForeignChannelNotice(selfUpdatePlan.foreignChannelPackageName);
 							process.exitCode = 1;
 						}

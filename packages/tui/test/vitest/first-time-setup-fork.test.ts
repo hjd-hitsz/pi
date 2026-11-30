@@ -3,17 +3,20 @@ import { tmpdir } from "os";
 import { join } from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@earendil-works/pi-coding-agent/host-support/config", async (importOriginal) => {
+// A rebranded fork: same SDK, different app name and config directory. The identity check reads the
+// host config, so that is the module the mock replaces.
+vi.mock("../../src/host/config.ts", async (importOriginal) => {
 	const actual = await importOriginal();
 	return {
 		...(actual as Record<string, unknown>),
-		PACKAGE_NAME: "@example/pi-coding-agent",
+		APP_NAME: "my-pi",
+		CONFIG_DIR_NAME: ".my-pi",
 	};
 });
 
 import { shouldRunFirstTimeSetup } from "../../src/host/cli/startup-ui.ts";
 
-describe("shouldRunFirstTimeSetup in forked distributions", () => {
+describe("shouldRunFirstTimeSetup in a rebranded fork", () => {
 	const originalPiExperimental = process.env.PI_EXPERIMENTAL;
 	let tempDir: string;
 	let settingsPath: string;
@@ -33,7 +36,7 @@ describe("shouldRunFirstTimeSetup in forked distributions", () => {
 		}
 	});
 
-	it("returns false for a forked package", () => {
+	it("does not run the upstream setup prompt", () => {
 		expect(shouldRunFirstTimeSetup(settingsPath)).toBe(false);
 	});
 });

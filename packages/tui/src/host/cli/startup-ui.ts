@@ -1,11 +1,4 @@
-import {
-	APP_NAME,
-	CONFIG_DIR_NAME,
-	ENV_AGENT_DIR,
-	getAgentDir,
-	getSettingsPath,
-	PACKAGE_NAME,
-} from "@earendil-works/pi-coding-agent/host-support/config";
+import { ENV_AGENT_DIR, getAgentDir, getSettingsPath } from "@earendil-works/pi-coding-agent/host-support/config";
 import { areExperimentalFeaturesEnabled } from "@earendil-works/pi-coding-agent/host-support/core/experimental";
 import {
 	DefaultPackageManager,
@@ -21,6 +14,7 @@ import {
 	type TUI,
 	TuiMainScreen,
 } from "../../index.ts";
+import { APP_NAME, CONFIG_DIR_NAME } from "../config.ts";
 import { KeybindingsManager } from "../core/keybindings.ts";
 import { ExtensionInputComponent } from "../modes/interactive/components/extension-input.ts";
 import { ExtensionSelectorComponent } from "../modes/interactive/components/extension-selector.ts";
@@ -45,22 +39,18 @@ import {
 import { requestTerminalColors } from "../modes/interactive/theme/theme-controller.ts";
 import { flushStdout } from "../utils/flush-stdout.ts";
 
-const OFFICIAL_PACKAGE_NAME = "@earendil-works/pi-coding-agent";
+// The npm package name cannot tell a fork from upstream any more: the `pi` executable ships from the
+// TUI host package for every distribution, so the identity here is the app name and config directory.
 const OFFICIAL_APP_NAME = "pi";
 const OFFICIAL_CONFIG_DIR_NAME = ".pi";
 
 interface DistributionMetadata {
-	packageName: string;
 	appName: string;
 	configDirName: string;
 }
 
-function isOfficialDistribution({ packageName, appName, configDirName }: DistributionMetadata): boolean {
-	return (
-		packageName === OFFICIAL_PACKAGE_NAME &&
-		appName === OFFICIAL_APP_NAME &&
-		configDirName === OFFICIAL_CONFIG_DIR_NAME
-	);
+function isOfficialDistribution({ appName, configDirName }: DistributionMetadata): boolean {
+	return appName === OFFICIAL_APP_NAME && configDirName === OFFICIAL_CONFIG_DIR_NAME;
 }
 
 function loadThemes(resources: ResolvedResource[]): Theme[] {
@@ -153,19 +143,13 @@ async function clearStartupTui(ui: TUI): Promise<void> {
 
 /**
  * First-time setup runs when all of these hold:
- * - this is the official Pi distribution (not a fork/rebrand)
+ * - this distribution keeps Pi's app name and config directory (a rebranded fork does not)
  * - experimental features are enabled (PI_EXPERIMENTAL=1)
  * - the default agent directory is used (no custom agent dir override)
  * - setup was not completed before (settings.json does not exist)
  */
 export function shouldRunFirstTimeSetup(settingsPath: string = getSettingsPath()): boolean {
-	if (
-		!isOfficialDistribution({
-			packageName: PACKAGE_NAME,
-			appName: APP_NAME,
-			configDirName: CONFIG_DIR_NAME,
-		})
-	) {
+	if (!isOfficialDistribution({ appName: APP_NAME, configDirName: CONFIG_DIR_NAME })) {
 		return false;
 	}
 	if (!areExperimentalFeaturesEnabled()) {

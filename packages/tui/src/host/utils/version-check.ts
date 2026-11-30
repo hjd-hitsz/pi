@@ -1,6 +1,7 @@
 import { fetchWithRetry } from "@earendil-works/pi-coding-agent/host-support/utils/management-http";
 import { getPiUserAgent } from "@earendil-works/pi-coding-agent/host-support/utils/pi-user-agent";
 import { compare, valid } from "semver";
+import { PACKAGE_NAME } from "../config.ts";
 
 const LATEST_VERSION_URL = "https://pi.dev/api/latest-version";
 const DEFAULT_VERSION_CHECK_TIMEOUT_MS = 10000;
@@ -94,12 +95,23 @@ export async function getLatestPiVersion(
 	return (await getLatestPiRelease(currentVersion, options))?.version;
 }
 
+/** Whether the release channel publishes the package that provides this executable. */
+export function publishesHostPackage(release: LatestPiRelease): boolean {
+	return !release.packageName || release.packageName === PACKAGE_NAME;
+}
+
 export async function checkForNewPiVersion(currentVersion: string): Promise<LatestPiRelease | undefined> {
 	if (process.env.PI_SKIP_VERSION_CHECK) return undefined;
 
 	try {
 		const latestRelease = await getLatestPiRelease(currentVersion);
-		if (latestRelease && isNewerPackageVersion(latestRelease.version, currentVersion)) {
+		// A channel that publishes a different package cannot update this installation, so an
+		// "update available" prompt there would point at a command that refuses to run.
+		if (
+			latestRelease &&
+			publishesHostPackage(latestRelease) &&
+			isNewerPackageVersion(latestRelease.version, currentVersion)
+		) {
 			return latestRelease;
 		}
 		return undefined;

@@ -47,6 +47,7 @@
 		"native/linux/src/**/*.{c,h}",
 		"native/linux/build.sh",
 		"native/linux/README.md",
+		"CHANGELOG.md",
 		"README.md"
 	],
 	"keywords": [
