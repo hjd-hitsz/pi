@@ -10,7 +10,9 @@ import { normalizePath } from "@earendil-works/pi-coding-agent/host-support/util
 
 export * from "@earendil-works/pi-coding-agent/host-support/config";
 
-export const PACKAGE_NAME = "@earendil-works/pi-tui";
+// `string`, not a literal type: the SDK's PACKAGE_NAME is `string`, and tests
+// and rename logic compare it against other package names.
+export const PACKAGE_NAME: string = "@earendil-works/pi-tui";
 
 export function getPackageDir(): string {
 	const override = process.env.PI_PACKAGE_DIR;

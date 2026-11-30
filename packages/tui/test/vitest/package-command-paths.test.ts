@@ -12,7 +12,6 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { ModelsError } from "@earendil-works/pi-ai";
-import { ENV_AGENT_DIR, PACKAGE_NAME, VERSION } from "@earendil-works/pi-coding-agent/host-support/config";
 import { ModelRuntime } from "@earendil-works/pi-coding-agent/host-support/core/model-runtime";
 import {
 	DefaultPackageManager,
@@ -26,6 +25,7 @@ import { ProjectTrustStore } from "@earendil-works/pi-coding-agent/host-support/
 import lockfile from "proper-lockfile";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { allowNetwork } from "../../../coding-agent/test/test-network-env.ts";
+import { ENV_AGENT_DIR, PACKAGE_NAME, VERSION } from "../../src/host/config.ts";
 import { main } from "../../src/host/main.ts";
 import { ConfigSelectorComponent } from "../../src/host/modes/interactive/components/config-selector.ts";
 import { initTheme } from "../../src/host/modes/interactive/theme/theme.ts";
@@ -1079,7 +1079,7 @@ process.exit(${exitCode});
 	it("keeps npm self-updates non-managed when the managed environment is inherited", async () => {
 		const globalPrefix = join(tempDir, "global-prefix");
 		const projectPrefix = join(tempDir, "project-prefix");
-		const selfPackageDir = join(globalPrefix, "lib", "node_modules", "@earendil-works", "pi-coding-agent");
+		const selfPackageDir = join(globalPrefix, "lib", "node_modules", ...PACKAGE_NAME.split("/"));
 		const inheritedManagedRoot = join(tempDir, "inherited-managed-install");
 		mkdirSync(join(inheritedManagedRoot, "releases"), { recursive: true });
 		writeFileSync(
@@ -1235,7 +1235,7 @@ else {
 
 	it("prints a pnpm metadata hint when self-update fails", async () => {
 		const globalRoot = join(tempDir, "pnpm", "global", "v11");
-		const selfPackageDir = join(globalRoot, "node_modules", "@earendil-works", "pi-coding-agent");
+		const selfPackageDir = join(globalRoot, "node_modules", ...PACKAGE_NAME.split("/"));
 		const fakeBinDir = join(tempDir, "bin");
 		const fakePnpmPath = join(fakeBinDir, process.platform === "win32" ? "pnpm.cmd" : "pnpm");
 		mkdirSync(selfPackageDir, { recursive: true });
