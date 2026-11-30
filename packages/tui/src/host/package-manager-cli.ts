@@ -702,6 +702,14 @@ function printSelfUpdateFallback(command: SelfUpdateCommand): void {
 	console.error(chalk.dim(`If this keeps failing, run this command yourself: ${command.display}`));
 }
 
+function printForeignChannelNotice(channelPackageName: string): void {
+	console.error(
+		chalk.red(`This ${APP_NAME} installation is not updated from the ${channelPackageName} release channel.`),
+	);
+	console.error(chalk.dim(`This executable comes from ${PACKAGE_NAME}.`));
+	console.error(chalk.dim(`Update it from the source checkout or the package manager that installed it.`));
+}
+
 function printPnpmSelfUpdateMetadataHint(): void {
 	console.error(chalk.yellow("If pnpm reports missing package versions, its cached registry metadata may be stale."));
 	console.error(chalk.yellow(`Run \`pnpm store prune\` and retry \`${APP_NAME} update --self\`.`));
@@ -732,6 +740,10 @@ interface SelfUpdatePlan {
 	installSpec: string;
 	version: string;
 	shouldRun: boolean;
+	// Set when the release channel publishes a package other than the one that provides this
+	// executable. Updating from it would uninstall the host package that ships the `pi` bin and
+	// install a library that has none.
+	foreignChannelPackageName?: string;
 	note?: string;
 }
 
@@ -748,12 +760,23 @@ async function getSelfUpdatePlan(force: boolean): Promise<SelfUpdatePlan> {
 		throw new Error(`Could not determine latest ${APP_NAME} version.`);
 	}
 
-	const packageName = latestRelease.packageName ?? PACKAGE_NAME;
-	const installSpec = `${packageName}@${latestRelease.version}`;
-	if (force || packageName !== PACKAGE_NAME || isNewerPackageVersion(latestRelease.version, VERSION)) {
+	// The release channel advertises the package it publishes. Only a channel that publishes this
+	// host package can update this installation; a different one is someone else's distribution.
+	if (latestRelease.packageName && latestRelease.packageName !== PACKAGE_NAME) {
 		return {
-			packageName,
-			installSpec,
+			packageName: PACKAGE_NAME,
+			installSpec: `${PACKAGE_NAME}@${latestRelease.version}`,
+			version: latestRelease.version,
+			foreignChannelPackageName: latestRelease.packageName,
+			...(latestRelease.note ? { note: latestRelease.note } : {}),
+			shouldRun: false,
+		};
+	}
+
+	if (force || isNewerPackageVersion(latestRelease.version, VERSION)) {
+		return {
+			packageName: PACKAGE_NAME,
+			installSpec: `${PACKAGE_NAME}@${latestRelease.version}`,
 			version: latestRelease.version,
 			...(latestRelease.note ? { note: latestRelease.note } : {}),
 			shouldRun: true,
@@ -761,7 +784,12 @@ async function getSelfUpdatePlan(force: boolean): Promise<SelfUpdatePlan> {
 	}
 
 	console.log(chalk.green(`${APP_NAME} is already up to date (v${VERSION})`));
-	return { packageName, installSpec, version: latestRelease.version, shouldRun: false };
+	return {
+		packageName: PACKAGE_NAME,
+		installSpec: `${PACKAGE_NAME}@${latestRelease.version}`,
+		version: latestRelease.version,
+		shouldRun: false,
+	};
 }
 
 async function runSelfUpdate(command: SelfUpdateCommand): Promise<void> {
@@ -1194,6 +1222,10 @@ export async function handlePackageCommand(
 					}
 					const selfUpdatePlan = await getSelfUpdatePlan(options.force);
 					if (!selfUpdatePlan.shouldRun) {
+						if (selfUpdatePlan.foreignChannelPackageName) {
+							printForeignChannelNotice(selfUpdatePlan.foreignChannelPackageName);
+							process.exitCode = 1;
+						}
 						return true;
 					}
 					if (configuredSelfUpdateArgv) {

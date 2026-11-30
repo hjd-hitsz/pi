@@ -2,10 +2,10 @@ import { accessSync, constants, existsSync, readFileSync, realpathSync } from "n
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve, sep, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isBunBinary, isBunRuntime, VERSION } from "@earendil-works/pi-coding-agent/host-support/config";
+import { isBunBinary, isBunRuntime } from "@earendil-works/pi-coding-agent/host-support/config";
 import { spawnProcessSync } from "@earendil-works/pi-coding-agent/host-support/utils/child-process";
 import { stripBom } from "@earendil-works/pi-coding-agent/host-support/utils/text";
-import { getPackageDir } from "./config.ts";
+import { getPackageDir, VERSION } from "./config.ts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const startupPackageJsonPath = join(getPackageDir(), "package.json");
