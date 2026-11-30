@@ -205,7 +205,7 @@ Use `await session.prompt(text, options)` to start a turn in an idle session. Be
 | Inspect or clear pending inputs | `getSteeringMessages()`, `getFollowUpMessages()`, `pendingMessageCount`, `clearQueue()` | Use `queue_update` to render pending inputs. `clearQueue()` returns the removed texts so the host can restore a draft. |
 | Stop or wait | `await session.abort()` or `await session.waitForIdle()` | Abort requests cancellation of active work and waits for idle. Waiting alone does not cancel anything. Neither call rolls back file changes or effects of tools that have already run. |
 
-During streaming, a regular `prompt()` without `streamingBehavior` rejects rather than guessing how to queue it. The direct queue methods return `"queued"` when the input was added, or `"handled"` when an extension consumed it. If the host implements **Stop and discard pending input**, clear the queues explicitly rather than relying on cancellation to implement that policy.
+During streaming, a regular `prompt()` without `streamingBehavior` rejects rather than guessing how to queue it. This also applies to prompts sent while the session is idle: if another prompt starts a run while this one runs its `input` handlers or auth checks, for example two `prompt()` calls in the same tick, it is queued into that run or rejected the same way. The direct queue methods return `"queued"` when the input was added, or `"handled"` when an extension consumed it. If the host implements **Stop and discard pending input**, clear the queues explicitly rather than relying on cancellation to implement that policy.
 
 ### Report failures separately from completion
 
