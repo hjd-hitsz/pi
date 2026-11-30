@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join } from "path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { shouldRunFirstTimeSetup } from "../../src/host/cli/startup-ui.ts";
 
@@ -14,9 +14,13 @@ describe("shouldRunFirstTimeSetup for the shipped distribution", () => {
 		tempDir = mkdtempSync(join(tmpdir(), "pi-first-time-setup-distribution-"));
 		settingsPath = join(tempDir, "settings.json");
 		process.env.PI_EXPERIMENTAL = "1";
+		// shouldRunFirstTimeSetup skips a custom agent dir, so a developer machine that exports this
+		// variable would fail the shipped-distribution case for the wrong reason.
+		vi.stubEnv("PI_CODING_AGENT_DIR", "");
 	});
 
 	afterEach(() => {
+		vi.unstubAllEnvs();
 		rmSync(tempDir, { recursive: true, force: true });
 		if (originalPiExperimental === undefined) {
 			delete process.env.PI_EXPERIMENTAL;

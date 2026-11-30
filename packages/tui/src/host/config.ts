@@ -48,7 +48,8 @@ export function getThemesDir(): string {
 
 export function getChangelogPath(): string {
 	// The changelog whose version headers match the VERSION recorded by setLastChangelogVersion is the
-	// host package's own. npm installs of the host package do not ship one yet, so fall back to the SDK's.
+	// host package's own. The package ships it (`files` lists CHANGELOG.md); an installation that lacks
+	// it, such as an older global install, falls back to the SDK's.
 	const hostChangelog = join(getPackageDir(), "CHANGELOG.md");
 	return existsSync(hostChangelog) ? hostChangelog : join(getSdkPackageDir(), "CHANGELOG.md");
 }
