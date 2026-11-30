@@ -1,6 +1,6 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { APP_NAME } from "@earendil-works/pi-coding-agent/host-support/config";
 import type { SessionManager } from "@earendil-works/pi-coding-agent/host-support/core/session-manager";
 import chalk from "chalk";
@@ -47,8 +47,8 @@ function createSessionManager(options: { sessionFile?: string } = {}): SessionMa
 		isPersisted: () => options.sessionFile !== undefined,
 		getSessionFile: () => options.sessionFile,
 		getSessionId: () => "test-session",
-		getSessionDir: () => "/tmp/pi-sessions",
-		usesDefaultSessionDir: () => true,
+		getSessionDir: () => options.sessionFile && dirname(options.sessionFile),
+		getCustomSessionDir: () => undefined,
 	} as unknown as SessionManager;
 }
 
