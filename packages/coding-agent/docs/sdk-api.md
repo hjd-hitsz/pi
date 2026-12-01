@@ -4,7 +4,7 @@
 
 Use the [SDK guide](sdk.md) for integration and the [examples](../examples/sdk/README.md) for runnable workflows.
 
-This index lists all 400 named exports of `@earendil-works/pi-coding-agent`. Import from that package root, not from the declaration files below. `host-support/*` is reserved for the Pi terminal host.
+This index lists all 402 named exports of `@earendil-works/pi-coding-agent`. Import from that package root, not from the declaration files below. `host-support/*` is reserved for the Pi terminal host.
 
 For exact signatures, options, return types, and inherited members, use **Go to Definition** on the import in your editor or open the listed declaration file in the installed package. Value exports may also have a type (for example, a class). Type exports are erased at runtime.
 
@@ -354,6 +354,8 @@ For exact signatures, options, return types, and inherited members, use **Go to 
 | [`SessionTreeNode`](#sessiontreenode) | Type | `dist/core/session-manager.d.ts` |
 | [`SettingsManager`](#settingsmanager) | Value | `dist/core/settings-manager.d.ts` |
 | [`SettingsManagerCreateOptions`](#settingsmanagercreateoptions) | Type | `dist/core/settings-manager.d.ts` |
+| `SHELL_COMMAND_ENV_VAR` | Value | `dist/utils/shell.d.ts` |
+| [`ShellConfig`](#shellconfig) | Type | `dist/utils/shell.d.ts` |
 | `shouldCompact` | Value | `dist/core/compaction/compaction.d.ts` |
 | [`Skill`](#skill) | Type | `dist/core/skills.d.ts` |
 | [`SkillFrontmatter`](#skillfrontmatter) | Type | `dist/core/skills.d.ts` |
@@ -1159,7 +1161,7 @@ These are the public members declared directly on each exported class or interfa
 ### SessionManager
 
 - Static members: `create()`, `open()`, `continueRecent()`, `inMemory()`, `forkFrom()`, `findById()`, `list()`, `listAll()`
-- Members: `setSessionFile()`, `newSession()`, `isPersisted()`, `getCwd()`, `getSessionDir()`, `usesDefaultSessionDir()`, `getSessionId()`, `getSessionFile()`, `_persist()`, `appendMessage()`, `appendThinkingLevelChange()`, `appendModelChange()`, `appendUsage()`, `appendCompaction()`, `appendCustomEntry()`, `appendSessionInfo()`, `getSessionName()`, `appendCustomMessageEntry()`, `appendContextEdit()`, `getLeafId()`, `getLeafEntry()`, `getEntry()`, `getChildren()`, `getLabel()`, `appendLabelChange()`, `getBranch()`, `buildContextEntries()`, `buildSessionProjection()`, `buildSessionContext()`, `getHeader()`, `getEntryCount()`, `getEntries()`, `getTree()`, `branch()`, `resetLeaf()`, `branchWithSummary()`, `createBranchedSession()`
+- Members: `setSessionFile()`, `newSession()`, `isPersisted()`, `getCwd()`, `getSessionDir()`, `getCustomSessionDir()`, `usesDefaultSessionDir()`, `getSessionId()`, `getSessionFile()`, `_persist()`, `appendMessage()`, `appendThinkingLevelChange()`, `appendModelChange()`, `appendUsage()`, `appendCompaction()`, `appendCustomEntry()`, `appendSessionInfo()`, `getSessionName()`, `appendCustomMessageEntry()`, `appendContextEdit()`, `getLeafId()`, `getLeafEntry()`, `getEntry()`, `getChildren()`, `getLabel()`, `appendLabelChange()`, `getBranch()`, `buildContextEntries()`, `buildSessionProjection()`, `buildSessionContext()`, `getHeader()`, `getEntryCount()`, `getEntries()`, `getTree()`, `branch()`, `resetLeaf()`, `branchWithSummary()`, `createBranchedSession()`
 
 ### SessionMessageEntry
 
@@ -1197,6 +1199,10 @@ These are the public members declared directly on each exported class or interfa
 ### SettingsManagerCreateOptions
 
 - Members: `projectTrusted`
+
+### ShellConfig
+
+- Members: `shell`, `args`, `commandTransport`
 
 ### Skill
 
