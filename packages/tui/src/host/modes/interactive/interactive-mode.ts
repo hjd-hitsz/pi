@@ -388,7 +388,8 @@ function isUnknownModel(model: Model<any> | undefined): boolean {
 	return !!model && model.provider === "unknown" && model.id === "unknown" && model.api === "unknown";
 }
 
-function quoteIfNeeded(value: string): string {
+/** Single-quote a value for the POSIX shell the resume command is pasted into; safe values stay bare. Exported so the resume-command tests build their expectations with the same rule. */
+export function quoteIfNeeded(value: string): string {
 	if (value.length > 0 && !/[^a-zA-Z0-9_\-./~:@]/.test(value)) {
 		return value;
 	}

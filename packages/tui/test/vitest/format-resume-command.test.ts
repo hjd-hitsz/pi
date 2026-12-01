@@ -4,7 +4,11 @@ import { dirname, join } from "node:path";
 import { APP_NAME, CONFIG_DIR_NAME, ENV_AGENT_DIR } from "@earendil-works/pi-coding-agent/host-support/config";
 import type { SessionManager } from "@earendil-works/pi-coding-agent/host-support/core/session-manager";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { formatResumeCommand, getProgramResumeCommand } from "../../src/host/modes/interactive/interactive-mode.ts";
+import {
+	formatResumeCommand,
+	getProgramResumeCommand,
+	quoteIfNeeded,
+} from "../../src/host/modes/interactive/interactive-mode.ts";
 
 const tempDirs: string[] = [];
 const originalStdoutIsTTY = Object.getOwnPropertyDescriptor(process.stdout, "isTTY");
@@ -35,9 +39,14 @@ function setStdoutIsTTY(value: boolean): void {
 	Object.defineProperty(process.stdout, "isTTY", { configurable: true, value });
 }
 
-function createTempFile(): string {
+function createTempDir(): string {
 	const dir = mkdtempSync(join(tmpdir(), "pi-format-resume-command-"));
 	tempDirs.push(dir);
+	return dir;
+}
+
+function createTempFile(): string {
+	const dir = createTempDir();
 	const file = join(dir, "session.jsonl");
 	writeFileSync(file, "\n");
 	return file;
@@ -115,16 +124,21 @@ describe("formatResumeCommand", () => {
 
 	it("includes a non-default agent dir, which the environment would not carry to a resumed process", () => {
 		setStdoutIsTTY(true);
-		process.env[ENV_AGENT_DIR] = "/tmp/custom-pi-agent";
+		const agentDir = createTempDir();
+		const customSessionDir = join(agentDir, "sessions");
 		const sessionFile = createTempFile();
+		process.env[ENV_AGENT_DIR] = agentDir;
 		const sessionManager = createSessionManager({
 			sessionFile,
 			sessionId: "test-session",
-			customSessionDir: "/tmp/custom-pi-agent/sessions",
+			customSessionDir,
 		});
 
+		// The agent dir is printed resolved to an absolute path, and every argument a POSIX shell would
+		// not carry through unchanged (Windows backslashes, spaces) is single-quoted. The expected
+		// command is built with the same quoting rule, so it holds on both platforms.
 		expect(formatResumeCommand(sessionManager)).toBe(
-			`${APP_NAME} --agent-dir /tmp/custom-pi-agent --session-dir /tmp/custom-pi-agent/sessions --session test-session`,
+			`${APP_NAME} --agent-dir ${quoteIfNeeded(agentDir)} --session-dir ${quoteIfNeeded(customSessionDir)} --session test-session`,
 		);
 	});
 
@@ -142,7 +156,7 @@ describe("formatResumeCommand", () => {
 		const sessionFile = createTempFile();
 		const sessionManager = createSessionManager({ sessionFile, sessionDir: "/tmp/pi-sessions/--project--" });
 
-		expect(formatResumeCommand(sessionManager)).toBe(`${APP_NAME} --session ${sessionFile}`);
+		expect(formatResumeCommand(sessionManager)).toBe(`${APP_NAME} --session ${quoteIfNeeded(sessionFile)}`);
 	});
 
 	it("returns undefined when stdout is not a TTY", () => {

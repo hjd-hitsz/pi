@@ -9,6 +9,7 @@ type FakeUi = {
 
 type HandleCtrlZThis = {
 	ui: FakeUi;
+	showStatus: (message: string) => void;
 };
 
 type ProcessSignalHandler = () => void;
@@ -22,10 +23,20 @@ function callHandleCtrlZ(context: HandleCtrlZThis): void {
 }
 
 const interactiveModePrototype = InteractiveMode.prototype as unknown;
+const originalPlatform = Object.getOwnPropertyDescriptor(process, "platform");
+
+// handleCtrlZ takes different paths per platform, so the tests set the platform they are exercising
+// instead of depending on the machine they run on.
+function setPlatform(value: string): void {
+	Object.defineProperty(process, "platform", { configurable: true, value });
+}
 
 describe("InteractiveMode.handleCtrlZ", () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
+		if (originalPlatform) {
+			Object.defineProperty(process, "platform", originalPlatform);
+		}
 	});
 
 	test("shows a status message and skips suspend on Windows", () => {
@@ -35,24 +46,14 @@ describe("InteractiveMode.handleCtrlZ", () => {
 			requestRender: vi.fn(),
 		};
 		const showStatus = vi.fn();
-		const context: HandleCtrlZThis & { showStatus: (message: string) => void } = { ui, showStatus };
-		const platformDescriptor = Object.getOwnPropertyDescriptor(process, "platform");
-		Object.defineProperty(process, "platform", {
-			configurable: true,
-			value: "win32",
-		});
+		const context: HandleCtrlZThis = { ui, showStatus };
+		setPlatform("win32");
 		const setIntervalSpy = vi.spyOn(globalThis, "setInterval");
 		const processOnSpy = vi.spyOn(process, "on");
 		const processOnceSpy = vi.spyOn(process, "once");
 		const processKillSpy = vi.spyOn(process, "kill");
 
-		try {
-			callHandleCtrlZ(context);
-		} finally {
-			if (platformDescriptor) {
-				Object.defineProperty(process, "platform", platformDescriptor);
-			}
-		}
+		callHandleCtrlZ(context);
 
 		expect(showStatus).toHaveBeenCalledWith("Suspend to background is not supported on Windows");
 		expect(ui.stop).not.toHaveBeenCalled();
@@ -68,7 +69,8 @@ describe("InteractiveMode.handleCtrlZ", () => {
 			stop: vi.fn(),
 			requestRender: vi.fn(),
 		};
-		const context: HandleCtrlZThis = { ui };
+		const context: HandleCtrlZThis = { ui, showStatus: vi.fn() };
+		setPlatform("posix");
 		const keepAliveHandle = setTimeout(() => undefined, 0);
 		clearTimeout(keepAliveHandle);
 
@@ -118,7 +120,8 @@ describe("InteractiveMode.handleCtrlZ", () => {
 			stop: vi.fn(),
 			requestRender: vi.fn(),
 		};
-		const context: HandleCtrlZThis = { ui };
+		const context: HandleCtrlZThis = { ui, showStatus: vi.fn() };
+		setPlatform("posix");
 		const keepAliveHandle = setTimeout(() => undefined, 0);
 		clearTimeout(keepAliveHandle);
 		const suspendError = new Error("suspend failed");
