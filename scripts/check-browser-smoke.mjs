@@ -1,12 +1,19 @@
-import { existsSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 
-const outputPath = join(tmpdir(), "pi-browser-smoke.js");
-const durableOutputPath = join(tmpdir(), "pi-durable-browser-smoke.js");
-const agentTreeshakeOutputPath = join(tmpdir(), "pi-agent-treeshake-smoke.js");
-const errorLogPath = join(tmpdir(), "pi-browser-smoke-errors.log");
+// Bundled output is only inspected for which inputs got in, so it lives under node_modules in
+// this repo instead of the OS temp directory: the check then works no matter what TEMP is set to,
+// and sandboxes that deny writes to the system temp dir do not make the gate depend on the
+// environment. The temp directory must stay outside the repo for the vitest suites (see
+// vitest.base.ts), so fixing the output here removes TEMP from this check entirely.
+const cacheDir = join(resolve(dirname(fileURLToPath(import.meta.url)), ".."), "node_modules", ".cache", "browser-smoke");
+mkdirSync(cacheDir, { recursive: true });
+const outputPath = join(cacheDir, "pi-browser-smoke.js");
+const durableOutputPath = join(cacheDir, "pi-durable-browser-smoke.js");
+const agentTreeshakeOutputPath = join(cacheDir, "pi-agent-treeshake-smoke.js");
+const errorLogPath = join(cacheDir, "pi-browser-smoke-errors.log");
 const generatedCatalogDataDir = join(process.cwd(), "packages/ai/src/providers/data");
 
 // Fresh checkouts do not materialize provider JSON until model data is hydrated.

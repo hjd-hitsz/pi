@@ -71,6 +71,25 @@ function createSessionManager(options: {
 	} as unknown as SessionManager;
 }
 
+describe("quoteIfNeeded", () => {
+	// The resume-command tests above build their expectations with quoteIfNeeded, so the rule itself
+	// needs direct cases: a mkdtemp path has no spaces or backslashes, so those assertions pass
+	// whether or not the quoting is right.
+	const cases: Array<{ value: string; expected: string }> = [
+		{ value: "/tmp/pi-agent", expected: "/tmp/pi-agent" },
+		{ value: "C:\\Users\\huang\\pi-agent", expected: "'C:\\Users\\huang\\pi-agent'" },
+		{ value: "/tmp/pi agent", expected: "'/tmp/pi agent'" },
+		{ value: "/tmp/pi's sessions", expected: "'/tmp/pi'\\''s sessions'" },
+		{ value: "", expected: "''" },
+	];
+
+	for (const { value, expected } of cases) {
+		it(`${value || "empty"} is ${expected}`, () => {
+			expect(quoteIfNeeded(value)).toBe(expected);
+		});
+	}
+});
+
 describe("formatResumeCommand", () => {
 	it("returns a session resume command for default session dirs", () => {
 		setStdoutIsTTY(true);

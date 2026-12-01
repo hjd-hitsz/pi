@@ -1,3 +1,7 @@
+// Run the suites with TEMP outside this repository (the system temp directory is fine). Some tests
+// scan ancestor directories for git worktrees and resource files, so a temp directory inside the
+// repo is itself a repo ancestor and those tests read the checkout instead of an empty tree. The
+// ancestor scan is the behaviour under test, so the fix is the environment, not the assertions.
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
