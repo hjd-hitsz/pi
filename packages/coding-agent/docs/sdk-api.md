@@ -4,7 +4,7 @@
 
 Use the [SDK guide](sdk.md) for integration and the [examples](../examples/sdk/README.md) for runnable workflows.
 
-This index lists all 402 named exports of `@earendil-works/pi-coding-agent`. Import from that package root, not from the declaration files below. `host-support/*` is reserved for the Pi terminal host.
+This index lists all 403 named exports of `@earendil-works/pi-coding-agent`. Import from that package root, not from the declaration files below. `host-support/*` is reserved for the Pi terminal host.
 
 For exact signatures, options, return types, and inherited members, use **Go to Definition** on the import in your editor or open the listed declaration file in the installed package. Value exports may also have a type (for example, a class). Type exports are erased at runtime.
 
@@ -397,6 +397,7 @@ For exact signatures, options, return types, and inherited members, use **Go to 
 | [`UIPromptEndEvent`](#uipromptendevent) | Type | `dist/core/extensions/types.d.ts` |
 | `UIPromptKind` | Type | `dist/core/extensions/types.d.ts` |
 | [`UIPromptStartEvent`](#uipromptstartevent) | Type | `dist/core/extensions/types.d.ts` |
+| `UsageRecord` | Type | `dist/core/extensions/types.d.ts` |
 | [`UserBashEvent`](#userbashevent) | Type | `dist/core/extensions/types.d.ts` |
 | `UserBashEventResult` | Type | `dist/core/extensions/types.d.ts` |
 | `VERSION` | Value | `dist/config.d.ts` |
@@ -720,11 +721,11 @@ These are the public members declared directly on each exported class or interfa
 
 ### ExtensionActions
 
-- Members: `sendMessage`, `sendUserMessage`, `appendEntry`, `setSessionName`, `getSessionName`, `setLabel`, `getActiveTools`, `getAllTools`, `getSettings`, `setActiveTools`, `refreshTools`, `getCommands`, `setModel`, `getThinkingLevel`, `setThinkingLevel`
+- Members: `sendMessage`, `sendUserMessage`, `appendEntry`, `appendUsage`, `setSessionName`, `getSessionName`, `setLabel`, `getActiveTools`, `getAllTools`, `getSettings`, `setActiveTools`, `refreshTools`, `getCommands`, `setModel`, `getThinkingLevel`, `setThinkingLevel`
 
 ### ExtensionAPI
 
-- Members: `on()`, `registerTool()`, `registerCommand()`, `registerShortcut()`, `registerFlag()`, `getFlag()`, `registerMessageRenderer()`, `registerMarkdownTransformer()`, `registerEntryRenderer()`, `registerToolRenderer()`, `sendMessage()`, `sendUserMessage()`, `appendEntry()`, `setSessionName()`, `getSessionName()`, `setLabel()`, `exec()`, `getActiveTools()`, `getAllTools()`, `getSettings()`, `setActiveTools()`, `getCommands()`, `setModel()`, `getThinkingLevel()`, `setThinkingLevel()`, `registerProvider()`, `unregisterProvider()`, `registerMcpServer()`, `unregisterMcpServer()`, `getMcpServers()`, `registerVirtualModel()`, `unregisterVirtualModel()`, `events`
+- Members: `on()`, `registerTool()`, `registerCommand()`, `registerShortcut()`, `registerFlag()`, `getFlag()`, `registerMessageRenderer()`, `registerMarkdownTransformer()`, `registerEntryRenderer()`, `registerToolRenderer()`, `sendMessage()`, `sendUserMessage()`, `appendEntry()`, `appendUsage()`, `setSessionName()`, `getSessionName()`, `setLabel()`, `exec()`, `getActiveTools()`, `getAllTools()`, `getSettings()`, `setActiveTools()`, `getCommands()`, `setModel()`, `getThinkingLevel()`, `setThinkingLevel()`, `registerProvider()`, `unregisterProvider()`, `registerMcpServer()`, `unregisterMcpServer()`, `getMcpServers()`, `registerVirtualModel()`, `unregisterVirtualModel()`, `events`
 
 ### ExtensionBindings
 
