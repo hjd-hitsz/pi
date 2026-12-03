@@ -1,0 +1,50 @@
+# sync/upstream port ledger: upstream commits already grafted into sync/upstream.
+# One line per commit, tab separated: <upstream-sha> <fork-sha> <target> <subject>
+# target: in-place = applied at the upstream path; rehost:<path> = the upstream path now lives in packages/tui; pkg:durable = durable package touched.
+# Before cherry-picking, grep the upstream sha here: a hit means it is already in the branch.
+#   grep -F <upstream-sha> scripts/upstream-ledger.tsv
+# After a merge or cherry-pick round, append one line per upstream commit actually taken in.
+# Generated 2026-12-02 from git log --grep 'cherry picked from commit' on sync/upstream (40 entries).
+# An upstream sha whose object is not in this object library (e.g. a5115f9bf, from the p2 batch before
+# the fork fetched upstream) is recorded from the fork commit's "cherry picked from commit" trailer;
+# the grep check still works, only the cross-check against upstream content is impossible.
+a5115f9bf6c6288bac81e1934ef58fb512985858	3bd1586b24fcbf2ac486fdf0183a9e3f660ca6f4	in-place	p2: a result shown inline appears where its call made it
+00afdddbb6eb3dcb5207cac6ca8e496607ab1b61	49b88055b1c654ad1268bc10cf81ca51e987f0c0	in-place	p2: code mode's calls and the tools' TUI cards come from their plugins
+5f4867afe34b2152e2ae04188d87c972ec78f9a9	6470db7bc1b5721377b72491b549570897c61ec4	in-place	docs(p2): how a plugin shows its tool (docs/tool-ui.md)
+222a9fd9d0dcfc24321de538329d3d24ef6ed7d0	cc8a80bbd31b087665627a3ab678f24933269d67	in-place	p2: web UI look pass: one way to show state, scrollbars, contrast
+b9ca1f85873f625b69bee12ee9184b54b89e1545	5e4e72447f760d04ae86d5432c5f7db85a637dc2	in-place	p2: touch targets of at least one row on coarse pointers
+26b69f7aa45c2084ab058dcd1d7776d92cfab9ea	8a7f492e70ca7525cd983c1ba7c24d1e624798c1	in-place	p2: sheets: provider page goes Back in its header, empty states say so
+bcfdd75693616f5091a2ee890458e1004d0f6eea	a0698a9abd46f98f7f8f15cbe7273ca2193a49bd	in-place	docs: p2-ui skill: state, text levels, touch targets, tabs and Back rules from the beauty pass
+e5b8f2764293aca32cb359604109b1075a29ea5b	c1e1833d0160616afb1e30d4e6e32f53c4301853	in-place	fix(ai): Qwen Token Plan test expects low effort on DeepSeek V4 Flash 0731 and V4 Pro 0813
+0e2fa0b813b9142433dd06ce62b35de1c9a22575	7be3a23901f1a749ec0129335bf5de6df8795187	in-place	fix(codemode): pass sessionId to classifier and image model calls
+a9ee7a3580995af02a81e3c0f230bfac18e1cecb	17014c60cc2677e33175be471ec8afa7e6458e13	in-place	fix(ai): preserve reasoning_details signatures
+7bfc177169bcebbdf0145eee020cd803f516d64f	251b29eccba48d4dc51834991cf559e87eaf411a	in-place	refactor(ai): simplify reasoning_details merging
+8a35b0d44db1ed4a6ca9d26c026e5ab00d211e9b	e63d7a77ceed95354f05664e3d8bed47e656ea18	in-place	docs(coding-agent): add Subscriptions page
+e67240c1fb63dbab57853a41ac58896862998586	491b8e0a92ceb7101e788de4b14d9998731d9c7a	in-place	fix(ai): retry "upstream SSE stream failed" gateway errors (#12688)
+5531da4d6b2f712aef1336e3f98e55553d8f891a	4c376cac9aac1827c0d1c27bbe16f04ebc14da4b	in-place	fix(ai): keep URL-safe base64 Google thought signatures on replay (#12689)
+db5ee1b18e2c2b334181a07a858ba0d093b636b6	9f27bad5d9a794f72a153ff4b3c93a61ef530b36	in-place	fix(ai): retry native Google MALFORMED_RESPONSE stops
+4bd98dd63071696a0915d02b55da5956084a9dc1	53150fe567891f54be75ae8ce1e58c1b6ce6cdd0	in-place	fix(ai): narrow OpenRouter empty-stop retries to MALFORMED_RESPONSE
+be59c5cff2fc591c047e124581d78f4ee3f6a9e6	505f98f529ea6a45f27572520e3a61e5be74b4a6	rehost:packages/tui/test/markdown.test.ts	fix(tui): keep the quote color after list bullets inside blockquotes (#12697)
+1f4c30ba175b271143844fd6ee472ba940ce9b00	7fc2779487af89d7cee5e342ce68f9c80ce1dc5f	in-place	docs(tui): changelog for quoted list and block colors
+35b9817da662c81d68c1a9ee12305b4d72aceeac	9e088bd08b9c0456466f7b8c38088122ba699c14	rehost:packages/tui/test/input.test.ts (+3 more tui files)	fix(tui): prefilled input fields put the cursor after the text (#12677)
+b52bd73ef5a787db5a0fee75432bca9beaed0774	02a751ffb9203fe0a4743d343d5a5e73e66171f0	in-place	docs: changelog for prefilled Input cursor fix (#12677)
+1baa42441c016606d1d936d52ebe0c55233096dc	c28c76c7b8a3f11cd25cd9dd72dea1d3657b0024	rehost:packages/tui/test/input.test.ts	fix(tui): Input.setValue is an undo step and ends the current edit
+e2e8a4fb23c73d2be490dc6b70d1fdf654e7cafd	dc51d4149b35ebe7f98dd09eae6b56a6079a1fa3	in-place	fix(ai): detect OpenCode Go body size limit as context overflow (#12700)
+59eb2538a00d0dd4f2bc356e67ff58063d70336c	fd5e645fdb7001d8b011caf57eb9c0df67f2955e	in-place	fix(coding-agent): fix flaky subagent SIGTERM-to-SIGKILL test (#12705)
+771a327f9c2006dd974b2edc8bd6c6c1b91eab76	de982c9ce2f4249e67052cbcfd8a30dae81d79a5	in-place	fix: allow local tools and console declarations in codemode (#11878)
+84975815b4ead4d1ccf80cedbd8633adb4553821	cd62f9b35b7c00edffecab505fe0079cddda0ad9	in-place	fix(ai): retry Bedrock "Too many tokens" throttling (#12574)
+8c2da72c0fd32d19813f9a95dd5f7c1e9c21ff54	b64538e2002b758a5c0db67a252cfd66f074dafa	in-place	docs(ai): changelog for Bedrock token throttle retry (#12574)
+47396cfb2140e8fca0b4a459bb83e8ddc04aca59	8d6652ce7eac88ad4cb55b7aa5ca7920159469af	in-place	refactor(ai): use postJsonRequest in openrouter-images
+7c6aa9112e1e3335868d6b8edf3997d90c01d997	62a08942859f10d59db32ec00ba78fc1c50e0150	in-place	refactor(ai): extract shared OpenRouter image helpers
+a5b95c12185dc0f1e0579fff5be4dab4fad27343	cba930e8e2f9c0d7515a70f42a75894175f1dc01	rehost:packages/tui/test/vitest/export-jsonl-share.test.ts (+3 more tui files)	fix(ai,coding-agent): update tests and defaults for removed catalog models
+007601739fa7c30134f1fe126e8e10e5555c3ba4	a9a8a20083fc337e65d81e21dcb0d496a72c267f	in-place	fix(ci): update model in test
+9a81563766434db6cdeb914de2a9c5b372959965	3ed5051717135b7924123d250e097a9961a84d46	in-place	feat(ai): rename chat image API to openrouter-chat-images
+c80b089fb235ae20921e5a9c4df07cc37f671bc5	8d794560c8662c46f5d2f532a7ac6f3be952a96f	in-place	feat(ai): add openrouter-images API for POST /images
+a523974e313dd7e1beef15fac123aaab75788b27	4aa7009accd786b52c5186396387bc423c327f1f	in-place	fix(coding-agent): migrate saved OpenRouter image models
+255dfbaa177ec00ec9b0f1c22809f47ac60ddb4b	c4100196a91495167664d870b1008c583f35b679	in-place	test(ai): replace retired google/gemini-2.5-flash in OpenRouter tests
+19ad9ba80a076edb6a0a73fa54e42ba111784d00	996b4baef7729294f015bc14fc79e727b9d9437a	in-place	docs(coding-agent): changelog for codemode tools/console shadowing fix (#11878)
+12a7ca7ee5ac9bf84915b47ca97ab3f0c8bfa59f	49ea351a916e690f66762cc816a133a526648b16	rehost:packages/tui/src/host/modes/interactive/interactive-mode.ts (+1 more tui files)	fix(coding-agent): summarize the selected prompt when navigating the tree (#12577)
+9063e9d1f0a3c74baa7df7cdd14ceb1dec31ef7b	a4109fccd8f1604fc870d12fcb03d6809c299944	rehost:packages/tui/src/host/modes/interactive/interactive-mode.ts (+2 more tui files)	fix(coding-agent): keep the custom session directory instead of guessing it from paths (#12702)
+402b2134e4a664d684584d576773c2746154e163	f7978b3e40f24ee3b31426e13e4ab4ca65ca0f89	rehost:packages/tui/src/host/modes/interactive/interactive-mode.ts (+1 more tui files)	fix(coding-agent): clean up and explain the exit when the terminal is lost (#12701)
+4b9d057f07792725dea0210748e01448a8820300	adafb2f6d21b8abe9ee71b4563903e402019e170	pkg:durable	fix(coding-agent): pass Windows bash commands in an environment variable (#12369)
+c0b022eb17ddb03ac26adc3772055e1c9840826e	f76af20c3821095e7523b266191e4ffe005134bb	in-place	fix(coding-agent): queue a prompt into a run another prompt started meanwhile (#12708)
