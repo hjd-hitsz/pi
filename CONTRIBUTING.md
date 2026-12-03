@@ -70,6 +70,25 @@ Do not edit `CHANGELOG.md`. Changelog entries are added by maintainers.
 
 If you are adding a new provider to `packages/ai`, see `AGENTS.md` for required tests.
 
+## Platform Notes For Tests
+
+Two test commands need two different temp directories. They do not contradict each other: they are different commands.
+
+- The `packages/*` vitest suites run with the system TEMP, which must stay **outside** the repository. Ancestor-directory scanning is tested behaviour, and a TEMP inside the repo makes `packages/tui`'s resource-loader nested-worktree dedup report extra failures.
+- The workerd runs (`packages/durable/test-workers/vitest.config.ts`, and the workerd SQLite case in `packages/chord/test/store/sql.test.ts`) need `TEMP`, `TMP` and `TMPDIR` pointed at a directory **inside** the repository, for example `node_modules/.cache/workerd-tmp` (already gitignored). Otherwise workerd never starts: `kj/filesystem-disk-win32.c++:773: failed: CreateDirectory: #5 拒绝访问; path = vitest-plugin-runner--TestSession`.
+
+On Windows these fail for the platform, not the code, so read them as known limits rather than regressions:
+
+- Creating a symlink throws `EPERM` unless the shell is elevated or Developer Mode is on.
+- `chmod` mode bits are not applied, so assertions on `0700`/`0600` fail.
+- `SIGTERM` and `SIGKILL` are not process signals.
+- Unix domain socket lock files (the macOS/BSDs cases) are unsupported.
+- workerd's win32 filesystem layer cannot create its runner directory.
+- Chord's Node host hands a bare absolute path to `import()`; Node on Windows accepts only `file://` URLs, so those runs throw `ERR_UNSUPPORTED_ESM_URL_SCHEME`.
+- `packages/chord/test/boundary.test.ts` checks relative imports against `${sourceDirectory}/` while `resolve()` returns backslashes, so on Windows every legal relative import is counted as a violation and the guard is ineffective.
+
+These are upstream's own code and tests; the fork does not patch them. The cases above need Linux to be verified, so they belong to CI, not to a Windows checkout.
+
 ## Questions?
 
 Ask on [Discord](https://discord.com/invite/nKXTsAcmbT).

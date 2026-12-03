@@ -12,6 +12,18 @@
 # Future rounds diff against 9f9eb42d9; git does the dedup, so a full merge needs no per-commit lines here.
 # Gate after any merge: run the suite of every package the merge touches, not only tui and coding-agent.
 # npm run check does not run tests, so a package whose suite is skipped stays red unnoticed (this round: packages/ai).
+# Machine baselines (run 2026-12-03 on this Windows box; these suites had never been run before, so there is no
+# pre-merge baseline and the next round compares the delta only):
+#   chord   node ../../node_modules/vitest/dist/cli.js --run        -> 313 files / 5569 tests / 88 failed / 5388 passed / 93 skipped
+#   durable node ../../node_modules/vitest/dist/cli.js --run        -> 110 files / 2124 tests / 5 failed / 2111 passed / 8 skipped
+#   durable --config vitest.store.config.ts                         -> 25 files / 560 tests / 0 failed / 5 skipped
+#   durable --config test-workers/vitest.config.ts                  -> 3 files / 42 tests / 0 failed, but only with TEMP/TMP/TMPDIR
+#     set to node_modules/.cache/workerd-tmp; with the system TEMP workerd reports CreateDirectory #5 (access denied)
+# Every chord/durable failure so far is platform-class (symlink EPERM, chmod mode bits, no SIGTERM/SIGKILL, unix
+# socket lock files, hardcoded /tmp, EBUSY unlink). Two are upstream's own Windows defects the fork keeps unfixed
+# to hold the zero-divergence acceptance: chord/test/boundary.test.ts (resolve() backslashes make every relative
+# import count as a violation) and chord's Node host passing a bare absolute path to import() (ERR_UNSUPPORTED_ESM_URL_SCHEME).
+# pi-images@0.1.1 is covered: durable/test/images-pi-images.test.ts 26 tests pass; only its workerd half is unverified.
 a5115f9bf6c6288bac81e1934ef58fb512985858	3bd1586b24fcbf2ac486fdf0183a9e3f660ca6f4	in-place	p2: a result shown inline appears where its call made it
 00afdddbb6eb3dcb5207cac6ca8e496607ab1b61	49b88055b1c654ad1268bc10cf81ca51e987f0c0	in-place	p2: code mode's calls and the tools' TUI cards come from their plugins
 5f4867afe34b2152e2ae04188d87c972ec78f9a9	6470db7bc1b5721377b72491b549570897c61ec4	in-place	docs(p2): how a plugin shows its tool (docs/tool-ui.md)
