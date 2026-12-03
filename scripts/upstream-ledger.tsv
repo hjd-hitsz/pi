@@ -8,6 +8,10 @@
 # An upstream sha whose object is not in this object library (e.g. a5115f9bf, from the p2 batch before
 # the fork fetched upstream) is recorded from the fork commit's "cherry picked from commit" trailer;
 # the grep check still works, only the cross-check against upstream content is impossible.
+# 2026-12-03: upstream/main 9f9eb42d9 merged whole into sync/upstream (1314 commits, merge-base 8195f08ad).
+# Future rounds diff against 9f9eb42d9; git does the dedup, so a full merge needs no per-commit lines here.
+# Gate after any merge: run the suite of every package the merge touches, not only tui and coding-agent.
+# npm run check does not run tests, so a package whose suite is skipped stays red unnoticed (this round: packages/ai).
 a5115f9bf6c6288bac81e1934ef58fb512985858	3bd1586b24fcbf2ac486fdf0183a9e3f660ca6f4	in-place	p2: a result shown inline appears where its call made it
 00afdddbb6eb3dcb5207cac6ca8e496607ab1b61	49b88055b1c654ad1268bc10cf81ca51e987f0c0	in-place	p2: code mode's calls and the tools' TUI cards come from their plugins
 5f4867afe34b2152e2ae04188d87c972ec78f9a9	6470db7bc1b5721377b72491b549570897c61ec4	in-place	docs(p2): how a plugin shows its tool (docs/tool-ui.md)
