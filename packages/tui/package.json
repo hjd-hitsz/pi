@@ -1,6 +1,6 @@
 {
 	"name": "@earendil-works/pi-tui",
-	"version": "1.7.0",
+	"version": "1.8.0",
 	"description": "Terminal UI library and CLI host for the Pi coding agent SDK",
 	"type": "module",
 	"main": "dist/index.js",
@@ -71,9 +71,9 @@
 	},
 	"types": "./dist/index.d.ts",
 	"dependencies": {
-		"@earendil-works/pi-agent-core": "1.7.0",
-		"@earendil-works/pi-ai": "1.7.0",
-		"@earendil-works/pi-coding-agent": "1.7.0",
+		"@earendil-works/pi-agent-core": "1.8.0",
+		"@earendil-works/pi-ai": "1.8.0",
+		"@earendil-works/pi-coding-agent": "1.8.0",
 		"chalk": "6.0.0",
 		"diff": "8.0.4",
 		"get-east-asian-width": "1.6.0",
