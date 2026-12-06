@@ -4,9 +4,11 @@
  * This check fails when SDK source reaches for the host, so the split cannot silently regress.
  *
  * Rules (the allowlist is empty on purpose; packages/coding-agent/src has zero host references):
- * 1. No import/export of "@earendil-works/pi-tui", subpaths included, type-only imports included.
+ * 1. No import/export/require of a host package, subpaths included, type-only imports included.
+ *    Both the current name and the legacy pre-split name count as the host.
  * 2. Relative specifiers must not resolve outside packages/coding-agent/.
- * 3. The package manifest must not declare "@earendil-works/pi-tui" as a dependency.
+ * 3. The package manifest must not declare a host package as a dependency, optional dependency,
+ *    or peer dependency (peers propagate to consumers of the published SDK).
  * 4. The removed legacy host directories must not exist on disk, tracked or not.
  *
  * test/ and examples/ are exempt: examples are host-side sample code and legitimately import the
@@ -20,7 +22,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SDK_DIR = join(ROOT, "packages", "coding-agent");
 const SRC_DIR = join(SDK_DIR, "src");
-const HOST_PACKAGE = "@earendil-works/pi-tui";
+const HOST_PACKAGES = ["@earendil-works/pi-tui", "@mariozechner/pi-tui"];
 const REMOVED_DIRS = ["src/cli", "src/modes", "src/bun", "src/core/export-html"].map((dir) => join(SDK_DIR, dir));
 
 const failures = [];
@@ -38,11 +40,13 @@ function collectTypeScriptFiles(directory) {
 	return files;
 }
 
-/** Import specifiers in source order: `from "spec"` statements, bare side-effect imports, and import(). */
+/** Import specifiers in source order: `from "spec"` statements, bare side-effect imports, import(), and require(). */
 const SPECIFIER_PATTERNS = [
 	/(?:^|\n)\s*(?:import|export)\b[^;"']*?\bfrom\s*["']([^"']+)["']/g,
 	/(?:^|\n)\s*import\s*["']([^"']+)["']/g,
+	// Dynamic import() and require() are checked too: photon.ts uses require("fs"), so the path is live.
 	/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
+	/\brequire\s*\(\s*["']([^"']+)["']\s*\)/g,
 ];
 
 function lineOf(content, index) {
@@ -66,7 +70,7 @@ for (const file of collectTypeScriptFiles(SRC_DIR)) {
 		for (const match of content.matchAll(pattern)) {
 			const specifier = match[1];
 			const line = lineOf(content, match.index);
-			if (specifier === HOST_PACKAGE || specifier.startsWith(`${HOST_PACKAGE}/`)) {
+			if (HOST_PACKAGES.some((name) => specifier === name || specifier.startsWith(`${name}/`))) {
 				report(file, line, `SDK source imports host package ${specifier}`);
 			} else if (specifier.startsWith(".")) {
 				const resolved = resolve(dirname(file), specifier);
@@ -79,9 +83,11 @@ for (const file of collectTypeScriptFiles(SRC_DIR)) {
 }
 
 const manifest = JSON.parse(readFileSync(join(SDK_DIR, "package.json"), "utf8"));
-for (const field of ["dependencies", "optionalDependencies"]) {
-	if (Object.keys(manifest[field] ?? {}).includes(HOST_PACKAGE)) {
-		failures.push(`packages/coding-agent/package.json: ${field} declares ${HOST_PACKAGE}`);
+for (const field of ["dependencies", "optionalDependencies", "peerDependencies"]) {
+	for (const name of HOST_PACKAGES) {
+		if (Object.keys(manifest[field] ?? {}).includes(name)) {
+			failures.push(`packages/coding-agent/package.json: ${field} declares ${name}`);
+		}
 	}
 }
 
