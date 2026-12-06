@@ -1,4 +1,4 @@
-// A harness on a test worker (testing.md, "A plugin's tests"): a host at session `s1`'s address with the worker's
+// A harness on a test worker (testing.md, "What runs where: the tiers"): a host at session `s1`'s address with the worker's
 // principal, on a SQLite store in a file of its own, loaded as a session's worker loads its plugins: a stand-in of the
 // base's worker facet (`WorkerRuntime` with a real image processor, `WorkerBusy`), the things plugin's and the harness
 // plugin's worker facets (imported as modules, as the things plugin's own test host loads its facets), a fixture that
@@ -19,20 +19,26 @@ import {
 	contribute,
 	createHost,
 	defineFacet,
-	defineThing,
 	type Facet,
 	type Host,
 	type HostError,
+	type InputAuthor,
+	ModelProviderV1,
+	memoryLinkPair,
 	obj,
 	openStore,
 	type P4Principal,
 	type PluginFacet,
+	plugin,
 	Session,
+	type SessionId,
 	sqliteBackend,
 	type ThingKind,
 	until,
 	type Writable,
 } from "@earendil-works/p4/v1";
+import { callerKey } from "@earendil-works/p4/v1/server";
+import { ids } from "@earendil-works/p4/v1/testing";
 import {
 	fauxProvider,
 	type HarnessPart,
@@ -48,17 +54,23 @@ import {
 	WorkerRuntime,
 } from "@earendil-works/p4/v1/worker";
 import { createNodePiImages } from "@earendil-works/pi-durable/images/pi-images/node";
+import { workerEnding } from "../../../src/worker.ts";
 import thingsWorker from "../../things/worker.ts";
 import harnessWorker from "../worker.ts";
 
+const testNames = plugin("test");
+
 /** The test worker's session. */
-export const SESSION = "s1";
+export const SESSION = ids.session("s1");
+
+/** Who the tests' inputs are from: a person. */
+export const SENDER = { kind: "person", person: ids.person("p1"), name: "Ann" } as const satisfies InputAuthor;
 
 /** The harness plugin as a worker loads it. */
 export const HARNESS: PluginFacet<P4Principal> = { name: "@earendil-works/p4-harness", facet: harnessWorker };
 
 /** The fixture model-provider kind: its part gives the faux provider for the held thing `provider-1`. */
-export const ModelProviderKind = defineThing("test.model-provider", { version: 1, ticks: {}, input: obj({}) });
+export const ModelProviderKind = testNames.thing("model-provider", { version: 1, ticks: {}, input: obj({}) });
 
 /** The fixture's faux provider: the model-provider thing `provider-1` gives it, under the thing's id. */
 export const FAUX = fauxProvider({
@@ -66,8 +78,11 @@ export const FAUX = fauxProvider({
 	models: [{ id: "m1", input: ["text", "image"] }, { id: "m2" }],
 });
 
+/** The model-provider thing giving the faux provider (its id is the provider's name). */
+export const PROVIDER_ID = ids.thing("provider-1", ModelProviderV1);
+
 /** The model choice naming the faux provider's model. */
-export const CHOICE = { provider: "provider-1", model: "m1", thinking: "off" } as const;
+export const CHOICE = { provider: PROVIDER_ID, model: ids.model("m1"), thinking: "off" } as const;
 
 /** The held model provider of the fixture. */
 export const PROVIDER = { thing: "provider-1" } as unknown as HeldThing;
@@ -100,23 +115,31 @@ export type WorldOptions = {
 	/** More facets, loaded after the harness's. */
 	readonly facets?: readonly PluginFacet<P4Principal>[];
 	/** Without the sessions plugin's stand-in: nothing gives a holding or settings. */
-	readonly session?: false;
+	readonly standIn?: false;
 	readonly holding?: Holding;
 	readonly settings?: SessionSettings;
 	/** The store file of a worker that stopped (a restart); the caller removes it. */
 	readonly at?: string;
 	/** The worker's idle time (`WorkerRuntime.idleMs`, the runner's), 5 minutes by default. */
 	readonly idleMs?: number;
+	/** The session the worker is for (`SESSION` by default). */
+	readonly session?: SessionId;
+	/** A server host the worker links to, as its parent (the server's objects are reached over the link). */
+	readonly server?: Host<P4Principal>;
+	/** Told each time the worker asks to stop (`WorkerRuntime.close`), from the world's start on. */
+	readonly onClose?: () => void;
+	/** The host's native close deadline (Chord's `closeTimeout`, 30 s by default; a reload's close of Durable is one). */
+	readonly closeTimeout?: number;
 };
 
 /** A holding of `things` by kind in workspace `w1`. */
 export const holdingOf = (things: Record<string, readonly HeldThing[]>): Holding => ({
-	workspace: "w1",
+	workspace: ids.workspace("w1"),
 	things: new Map(Object.entries(things)),
 });
 
 /** Settings choosing `CHOICE` for new top-level conversations, working nowhere. */
-export const SETTINGS: SessionSettings = { model: CHOICE, location: null, conversations: new Map() };
+export const SETTINGS: SessionSettings = { ended: false, model: CHOICE, location: null, conversations: new Map() };
 
 /** Starts the harness on test worker `s1` with the fixture. */
 export async function harnessWorld(context: Context, options: WorldOptions = {}): Promise<HarnessWorld> {
@@ -124,23 +147,38 @@ export async function harnessWorld(context: Context, options: WorldOptions = {})
 	const path = options.at ?? join(dir, "store.sqlite");
 	const store: ChordStore = await openStore(sqliteBackend(await openNodeSqliteDatabase(path)), context);
 	const errors: HostError[] = [];
+	const id = options.session ?? SESSION;
 	const host = createHost<P4Principal>({
-		address: Session({ id: SESSION }),
-		principal: { kind: "worker", session: SESSION },
+		address: Session({ session: id }),
+		principal: { kind: "worker", session: id },
+		// Keyed as `src/worker.ts` keys its host (Chord's rule: every host alike): one object per person, shared by
+		// their sign-ins.
+		principalKey: callerKey,
 		store,
 		readyTimeout: 5000,
+		...(options.closeTimeout === undefined ? {} : { closeTimeout: options.closeTimeout }),
 		onError: (error) => errors.push(error),
 	});
 	let closes = 0;
+	const close = (): void => {
+		closes++;
+		options.onClose?.();
+	};
+	const ending = workerEnding(id, close);
 	const runtime: WorkerRuntime = {
-		session: SESSION,
+		session: id,
 		host,
 		store,
 		dir,
 		idleMs: options.idleMs ?? 300_000,
 		images: await createNodePiImages({ worker: false }),
 		codemode: { worker: undefined },
-		close: () => void closes++,
+		close,
+		end: ending.end,
+		atEnd: ending.atEnd,
+		get ending() {
+			return ending.ending;
+		},
 	};
 	const writables: { holding?: Writable<Holding | undefined>; settings?: Writable<SessionSettings | undefined> } = {};
 	const base = defineFacet((h) => {
@@ -155,7 +193,7 @@ export async function harnessWorld(context: Context, options: WorldOptions = {})
 				providers: things.some(({ thing }) => thing === FAUX.provider.id) ? [FAUX.provider] : [],
 			}),
 		);
-		if (options.session === false) return;
+		if (options.standIn === false) return;
 		contribute(h, "test.session", (object) => {
 			writables.holding = object.writable(options.holding);
 			writables.settings = object.writable(options.settings);
@@ -175,6 +213,12 @@ export async function harnessWorld(context: Context, options: WorldOptions = {})
 		stopped ??= host.close(ctx).then(() => store.close(ctx));
 		return stopped;
 	};
+	if (options.server !== undefined) {
+		// As the route links a started worker: the server accepts it as the session's worker, trusted both ways.
+		const [up, down] = memoryLinkPair();
+		host.connect(up, { principal: { kind: "server" }, trusted: true }, context);
+		options.server.accept(down, { principal: { kind: "worker", session: id }, trusted: true }, context);
+	}
 	const loaded = await host.load(facets, context);
 	if (loaded.failed.length > 0) {
 		await stop(context);

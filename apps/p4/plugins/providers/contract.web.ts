@@ -6,10 +6,20 @@
 // `undefined` while loading or denied.
 
 import type { Context, ModelChoice, Reference, Watchable } from "@earendil-works/p4/v1";
-import { BACKGROUND_CONTEXT, withCancel } from "@earendil-works/p4/v1";
-import { defineComponent, useHeld, useHeldAll, useWatch } from "@earendil-works/p4/v1/web";
+import { BACKGROUND_CONTEXT, type SessionId, type WorkspaceId, withCancel } from "@earendil-works/p4/v1";
+import { plugin, useHeld, useHeldAll, useWatch } from "@earendil-works/p4/v1/web";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type ModelInfo, ModelProviderModels, NewSessionModels, type ProviderRows, SessionModels } from "./contract.ts";
+import {
+	type ModelInfo,
+	ModelProviderModels,
+	NewSessionModels,
+	type ProviderId,
+	type ProviderRows,
+	SessionModels,
+} from "./contract.ts";
+
+/** The plugin's names on the page: its component tokens. */
+const providersWeb = plugin("@earendil-works/p4-providers");
 
 /** What the picker takes: the model providers' rows (`undefined` while loading), the choice, and how to change it. */
 export type ModelPickerProps = {
@@ -20,23 +30,26 @@ export type ModelPickerProps = {
 };
 
 /** The model picker (`model-picker.tsx`): a chip that opens a searchable list of the models, grouped by provider. */
-export const ModelPicker = defineComponent<ModelPickerProps>("providers.model-picker");
+export const ModelPicker = providersWeb.component<ModelPickerProps>("model-picker");
 
 /** The models session `session`'s agent may use, as the picker takes them; `undefined` while loading or denied. */
-export function useSessionModels(session: string | undefined): readonly ProviderRows[] | undefined {
+export function useSessionModels(session: SessionId | undefined): readonly ProviderRows[] | undefined {
 	return useRows(useHeld(SessionModels, session === undefined ? undefined : { session }));
 }
 
 /** The models a new session's agents in `workspace` would get; `undefined` while loading or denied. */
-export function useNewSessionModels(workspace: string | undefined): readonly ProviderRows[] | undefined {
+export function useNewSessionModels(workspace: WorkspaceId | undefined): readonly ProviderRows[] | undefined {
 	return useRows(useHeld(NewSessionModels, workspace === undefined ? undefined : { workspace }));
 }
 
 /** No providers. */
-const NONE: readonly string[] = [];
+const NONE: readonly ProviderId[] = [];
 
 /** One provider's name and rows as followed (each `undefined` until its first frame). */
 type Followed = { readonly name: string | undefined; readonly models: readonly ModelInfo[] | undefined };
+
+/** Each provider's hold names its models: the first answer carries them. */
+const MODELS = { follow: ["models"] } as const;
 
 /** The rows of the providers `list` names, once it is complete and each has its rows. */
 function useRows(
@@ -45,16 +58,16 @@ function useRows(
 	const providers = useWatch(list?.providers) ?? NONE;
 	const complete = useWatch(list?.complete);
 	const params = useMemo(() => providers.map((provider) => ({ provider })), [providers]);
-	const refs = useHeldAll(ModelProviderModels, params);
+	const refs = useHeldAll(ModelProviderModels, params, MODELS);
 	const followed = useFollowed(refs);
 	return useMemo(() => {
 		if (complete !== true) return undefined;
 		const rows: ProviderRows[] = [];
-		for (const [at, id] of providers.entries()) {
+		for (const [at, provider] of providers.entries()) {
 			const ref = refs[at];
 			const now = ref === undefined ? undefined : followed.get(ref);
 			if (now?.name === undefined || now.models === undefined) return undefined;
-			rows.push({ id, providerName: now.name, models: now.models as ModelInfo[] });
+			rows.push({ provider, providerName: now.name, models: now.models as ModelInfo[] });
 		}
 		return rows;
 	}, [complete, providers, refs, followed]);

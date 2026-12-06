@@ -1,4 +1,4 @@
-// The mutation check (testing.md rule 9; `test/mutate.ts`) for the providers plugin's rules, the harness's
+// The mutation check (testing.md rule 12; `test/mutate.ts`) for the providers plugin's rules, the harness's
 // interface-wide parts and readiness, and the things layer's `model` requirement. Run by hand (through `heavy.sh
 // test`), not by `npm test`:
 //   node --conditions=source --disable-warning=ExperimentalWarning plugins/providers/test/mutations.ts [--rule=<rule>...]
@@ -21,6 +21,62 @@ const MUTATIONS: readonly Mutation[] = [
 		find: "drop(id);\n\t\t\t\t\t\treturn { flow: found.flow, credential: found.credential };",
 		replace: "return { flow: found.flow, credential: found.credential };",
 		tests: [`${P}/test/model-provider.test.ts`],
+	},
+	{
+		rule: "reload keeps a live credential preparation",
+		file: `${P}/model-provider-store.ts`,
+		find: "if (recovery.value.incarnation === incarnation) return;",
+		replace: "",
+		tests: [`${P}/test/reload.test.ts`],
+		fails: "reload discarded the live credential preparation",
+	},
+	{
+		rule: "the recovery checkpoint survives reopening the store",
+		file: `${P}/model-provider-store.ts`,
+		find: "\tpersist: true,\n\tcheckpointWhen: () => true,",
+		replace: "",
+		tests: [`${P}/test/reload.test.ts`],
+		fails: "reopening discarded the live credential preparation",
+	},
+	{
+		rule: "a pending sign-in blocks refresh",
+		file: `${P}/model-provider-store.ts`,
+		find: 'if ((await tx.get(pendingCredentials, { provider })) !== undefined)\n\t\t\t\t\t\t\treturn { kind: "pending" } as const;',
+		replace: "",
+		tests: [`${P}/test/model-provider-store.test.ts`],
+		fails: "refreshed while sign-in owned the pending row",
+	},
+	{
+		rule: "refresh requires the leased credential revision",
+		file: `${P}/model-provider-store.ts`,
+		find: 'if (revision !== row.revision) throw new Error("providers: the credential changed");',
+		replace: "",
+		tests: [`${P}/test/model-provider-store.test.ts`],
+		fails: "authorization accepted an untracked Secrets revision",
+	},
+	{
+		rule: "an unreadable preparation does not block Provider startup",
+		file: `${P}/model-provider-store.ts`,
+		find: "// No proof of a commit or non-commit. Leave this account fenced and check the next.\n\t\t\t\t\t\t\tcontinue;",
+		replace: "throw error;",
+		tests: [`${P}/test/recovery.test.ts`],
+		fails: "an unreadable preparation blocked Provider startup",
+	},
+	{
+		rule: "recovery checks the next preparation after an unreadable one",
+		file: `${P}/model-provider-store.ts`,
+		find: "// No proof of a commit or non-commit. Leave this account fenced and check the next.\n\t\t\t\t\t\t\tcontinue;",
+		replace: "break;",
+		tests: [`${P}/test/model-provider-store.test.ts`],
+		fails: "recovery left a later readable preparation",
+	},
+	{
+		rule: "sign-in reports an unreadable credential instead of polling",
+		file: `${P}/model-provider-store.ts`,
+		find: "await withSecret(secrets, { thing: provider, token: row.token }, () => null, ctx);",
+		replace: "",
+		tests: [`${P}/test/recovery.test.ts`],
+		fails: "signing in again did not report the missing vault key",
 	},
 	{
 		rule: "a failed refresh refuses at once for a while",
@@ -75,8 +131,9 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "a model in use stays defined while it is fetched again",
 		file: `${P}/models-in-use.ts`,
-		find: "this.#fetch(held, thing, state, model);",
-		replace: "changed = state.definitions.delete(model) || changed;\n\t\t\tthis.#fetch(held, thing, state, model);",
+		find: "this.#fetch(held, provider, state, model);",
+		replace:
+			"changed = state.definitions.delete(model) || changed;\n\t\t\tthis.#fetch(held, provider, state, model);",
 		tests: [`${P}/test/models-in-use.test.ts`],
 	},
 	{
@@ -89,7 +146,7 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "a late definition counts only for the state and rows it was fetched for",
 		file: `${P}/models-in-use.ts`,
-		find: "this.#held === held && this.#states.get(thing) === state && state.fetching.get(model) === rows;",
+		find: "this.#held === held && this.#states.get(provider) === state && state.fetching.get(model) === rows;",
 		replace: "true;",
 		tests: [`${P}/test/models-in-use.test.ts`],
 	},
@@ -122,8 +179,8 @@ const MUTATIONS: readonly Mutation[] = [
 	},
 	{
 		rule: "a model requirement asks for the model, not only its provider",
-		file: "plugins/things/model-offered.ts",
-		find: "const offered = rows.value.some(({ id }) => id === model.model);",
+		file: `${P}/list-offers.ts`,
+		find: "const offered = rows.value.some((info) => info.model === model.model);",
 		replace: "const offered = true;",
 		tests: ["plugins/things/test/requires.test.ts"],
 	},
@@ -165,7 +222,7 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "an account is of its kind's provider only",
 		file: `${P}/model-provider-account.ts`,
-		find: "found.provider !== provider || ",
+		find: "found.providerType !== providerType || ",
 		replace: "",
 		tests: [`${P}/test/model-provider-account.test.ts`],
 	},
@@ -196,20 +253,6 @@ const MUTATIONS: readonly Mutation[] = [
 		find: "new WeakMap<ModelProviderType, Promise<Shipped>>()",
 		replace: "new Map<ModelProviderType, Promise<Shipped>>()",
 		tests: [`${P}/test/model-provider-account.test.ts`],
-	},
-	{
-		rule: "an interface part gets the things implementing its interface only",
-		file: "plugins/harness/agent-parts.ts",
-		find: "if (held.implements === name) found.push(held);",
-		replace: "found.push(held);",
-		tests: ["plugins/harness/test/agent-parts.test.ts"],
-	},
-	{
-		rule: "an interface part's things farthest first",
-		file: "plugins/harness/agent-parts.ts",
-		find: "return found.sort((a, b) => b.depth - a.depth ||",
-		replace: "return found.sort((a, b) => a.depth - b.depth ||",
-		tests: ["plugins/harness/test/agent-parts.test.ts"],
 	},
 ];
 

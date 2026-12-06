@@ -1,7 +1,9 @@
 // The page's sign-out (`src/web/page.tsx`), its own decision isolated from Chord, React and the network: a tab whose
 // token the server refuses forgets that token only while it is still the one kept, so a new token another tab kept
 // meanwhile stays (Astra); a page started without a token deletes nothing; the token a page starts with is kept in this
-// tab's session storage (what its Sign out ends), and a page started without one keeps none there. In a browser, at
+// tab's session storage (what its Sign out ends), and a page started without one keeps none there; every render of its
+// one root is inside Base UI's `CSPProvider` with `disableStyleElements` (the CSP blocks Base UI's inline style). In a
+// browser, at
 // both widths, light and dark: a page opened without a token shows itself signed out, its scripts served signed out,
 // nothing deleted from storage; a signed-in page whose sign-in is revoked loses its link, its token answers 401, and it
 // forgets the token and shows itself signed out; of two tabs, the old one's refused token is forgotten only while it is
@@ -13,9 +15,9 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import vm from "node:vm";
-import { BACKGROUND_CONTEXT as context, SIGN_IN_STORAGE } from "@earendil-works/p4/v1";
+import { BACKGROUND_CONTEXT as context, SIGN_IN_STORAGE, type SignInId } from "@earendil-works/p4/v1";
 import { SignIns } from "@earendil-works/p4/v1/server";
-import { BROWSER_SKIP, type OpenedPage, openPage, SHOTS } from "@earendil-works/p4/v1/testing";
+import { BROWSER_SKIP, ids, type OpenedPage, openPage, SHOTS } from "@earendil-works/p4/v1/testing";
 import { transform } from "esbuild";
 import { LOOKS, type Look } from "../plugins/things/test/page-world.ts";
 import { SIGNED_IN_PATH } from "../src/app.ts";
@@ -30,9 +32,9 @@ async function page(stored: Map<string, string>, removed: string[] = [], tab = n
 	const reply = Promise.withResolvers<{ status: number }>();
 	let retry: (() => Promise<boolean>) | undefined;
 	let draw: ((host: object) => void) | undefined;
-	// Each root the page made, with what it rendered, by element type (the stubs' names below).
+	// Each root the page made, with what it rendered inside the CSP provider, by element type (the stubs' names below).
 	const roots: unknown[][] = [];
-	const element = (type: unknown) => ({ type });
+	const element = (type: unknown, props: Record<string, unknown>) => ({ type, props });
 	const modules: Record<string, unknown> = {
 		"@earendil-works/chord/web": {
 			startPage: (options: { canRetry: () => Promise<boolean>; render: (host: object) => void }) => {
@@ -42,6 +44,7 @@ async function page(stored: Map<string, string>, removed: string[] = [], tab = n
 		},
 		"@earendil-works/p4/v1": { defineFacet: () => ({}) },
 		"@earendil-works/p4/v1/web": { HostProvider: "HostProvider", startPageHistory: () => {} },
+		"@base-ui/react/csp-provider": { CSPProvider: "CSPProvider" },
 		"./signed-out.tsx": { SignedOut: "SignedOut" },
 		"./too-old.tsx": { TooOld: "TooOld" },
 		"react/jsx-runtime": { jsx: element, jsxs: element },
@@ -49,7 +52,17 @@ async function page(stored: Map<string, string>, removed: string[] = [], tab = n
 			createRoot: () => {
 				const rendered: unknown[] = [];
 				roots.push(rendered);
-				return { render: (shown: { type: unknown }) => void rendered.push(shown.type) };
+				return {
+					render: (shown: {
+						type: unknown;
+						props: { disableStyleElements?: boolean; children?: { type: unknown } };
+					}) =>
+						void rendered.push(
+							shown.type === "CSPProvider" && shown.props.disableStyleElements === true
+								? shown.props.children?.type
+								: `not in the CSP provider: ${String(shown.type)}`,
+						),
+				};
 			},
 		},
 		"../app.ts": { SIGN_IN_STORAGE: "stored", PAGE_SIGN_IN_STORAGE: "page", SIGNED_IN_PATH: "/signed-in" },
@@ -137,7 +150,7 @@ async function signedIn(name: string, look: Look, fn: (page: OpenedPage) => Prom
 		{
 			plugins: ["test/plugins/page-probe"],
 			leaveOut: ["chrome"],
-			as: { kind: "person", id: "anna", name: "Anna" },
+			as: { kind: "person", person: ids.person("anna"), name: "Anna" },
 			viewport: look.viewport,
 			colorScheme: look.colorScheme,
 		},
@@ -171,20 +184,20 @@ window.fetch = async (input, init) => {
 };`;
 
 /** Anna's sign-ins' ids. */
-async function signIns(page: OpenedPage): Promise<readonly string[]> {
+async function signIns(page: OpenedPage): Promise<readonly SignInId[]> {
 	return page.server.host.root(
 		async (ctx) =>
-			(await (await ctx.get(SignIns, {})).rows.ofPersonByLastUse.page({ person: "anna" }, 10, ctx)).items.map(
-				({ id }) => id,
-			),
+			(
+				await (await ctx.get(SignIns, {})).rows.ofPersonByLastUse.page({ person: ids.person("anna") }, 10, ctx)
+			).items.map(({ signIn }) => signIn),
 		context,
 	);
 }
 
-/** Revokes Anna's sign-in `id` as server code does (`/me` on another device alike): its links close. */
-function revoke(page: OpenedPage, id: string): Promise<boolean> {
+/** Revokes Anna's sign-in `signIn` as server code does (`/me` on another device alike): its links close. */
+function revoke(page: OpenedPage, signIn: SignInId): Promise<boolean> {
 	return page.server.host.root(
-		async (ctx) => (await ctx.get(SignIns, {})).revoke({ person: "anna", id }, ctx),
+		async (ctx) => (await ctx.get(SignIns, {})).revoke({ person: ids.person("anna"), signIn }, ctx),
 		context,
 	);
 }
@@ -254,7 +267,8 @@ describe("the page signed out, in a browser", { skip: BROWSER_SKIP }, () => {
 					async (ctx) =>
 						(await ctx.get(SignIns, {})).issue(
 							{
-								person: { id: "anna", name: "Anna" },
+								person: ids.person("anna"),
+								name: "Anna",
 								provider: "test",
 								subject: "anna",
 								label: "tab 2",

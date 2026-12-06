@@ -1,4 +1,4 @@
-// The mutation check (testing.md rule 9; `test/mutate.ts`) for the chrome's rules and the parts it brings with it (the
+// The mutation check (testing.md rule 12; `test/mutate.ts`) for the chrome's rules and the parts it brings with it (the
 // sign-in plugin's `MySignIns` and sign-out route, the page's holds, `signOut`, `testServer`'s `leaveOut`, the hosted
 // view's mark). Run by
 // hand (through `heavy.sh test`, the browser cases with `P4_BROWSER_TESTS=1` and `CHROMIUM_BIN`), not by `npm test`:
@@ -60,18 +60,43 @@ const MUTATIONS: readonly Mutation[] = [
 		tests: [`${C}/test/page-sheets.test.ts`],
 	},
 	{
-		rule: "ERNDL-1409 Pi in the switcher: the places sheet lists Pi under Home",
+		rule: "ERNDL-1507 the places sheet lists Pi settings",
 		file: `${C}/page-sheets.tsx`,
-		find: '<Entry data={{ "data-switcher-pi": "" }} path={switcher.pi.path}>',
-		replace: '<Entry data={{ "data-switcher-pi-gone": "" }} path={switcher.pi.path}>',
+		find: 'data={{ "data-switcher-pi": "" }}',
+		replace: 'data={{ "data-switcher-pi-gone": "" }}',
 		tests: [`${C}/test/page-sheets.test.ts`],
 	},
 	{
-		rule: "ERNDL-1409 Pi in the switcher: Pi's entry opens Pi's own address, naming no app or view",
+		rule: "ERNDL-1507 Pi settings opens Pi's Settings face",
 		file: `${C}/switcher.ts`,
-		find: 'targetPath([info.id], { kind: "workspace", workspace: info.id })',
-		replace: 'targetPath([info.id], { kind: "workspace", workspace: info.id }, { kind: "settings" })',
+		find: 'targetPath([info.workspace], { kind: "workspace", workspace: info.workspace }, { kind: "settings" })',
+		replace: 'targetPath([info.workspace], { kind: "workspace", workspace: info.workspace })',
 		tests: [`${C}/test/workspace-switcher.test.ts`],
+		fails: "Pi's Settings face",
+	},
+	{
+		rule: "ERNDL-1507 the desktop switcher shows Pi settings at its bottom, beside Use as home for everyone",
+		file: `${C}/workspace-switcher.tsx`,
+		find: "{groups}\n\t\t\t\t\t\t{bottom}",
+		replace: "{bottom}\n\t\t\t\t\t\t{groups}",
+		tests: [`${C}/test/workspace-switcher.test.ts`],
+		fails: "home group pi set-home",
+	},
+	{
+		rule: "ERNDL-1507 the places sheet shows Pi settings below the apps",
+		file: `${C}/page-sheets.tsx`,
+		find: "{groups}\n\t\t\t\t{bottom}",
+		replace: "{bottom}\n\t\t\t\t{groups}",
+		tests: [`${C}/test/workspace-switcher.test.ts`],
+		fails: "home group pi set-home",
+	},
+	{
+		rule: "ERNDL-1507 keyboard focus stays on an entry the open menu regroups",
+		file: `${C}/workspace-switcher.tsx`,
+		find: "if (kept !== undefined) popup.current",
+		replace: "if (kept === null) popup.current",
+		tests: [`${C}/test/workspace-switcher.test.ts`],
+		fails: "focus kept on App",
 	},
 	{
 		rule: "the top bar's slot renders only into the open View sheet",
@@ -81,7 +106,7 @@ const MUTATIONS: readonly Mutation[] = [
 		tests: [`${C}/test/top-bar-slot.test.ts`],
 	},
 	{
-		rule: "a person who isn't an owner never holds control.plugins",
+		rule: "a person who isn't an owner never holds @earendil-works/p4-control.plugins",
 		file: `${C}/plugins-chip.tsx`,
 		find: "useHeld(ControlPlugins, owner ? {} : undefined)",
 		replace: "useHeld(ControlPlugins, me === undefined ? undefined : {})",
@@ -97,8 +122,8 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "the sign-out route ends the request's own sign-in",
 		file: "plugins/sign-in/sign-out.ts",
-		find: "{ person: principal.id, id: principal.signIn }",
-		replace: '{ person: principal.id, id: "another" }',
+		find: "{ person: principal.person, signIn: principal.signIn }",
+		replace: '{ person: principal.person, signIn: "another" }',
 		tests: ["plugins/sign-in/test/sign-out.test.ts"],
 	},
 	{
@@ -125,8 +150,8 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "the last-use order: the latest first",
 		file: "plugins/sign-in/sign-ins.ts",
-		find: '.where((r) => eq(r.person, person))\n\t\t\t\t\t\t\t.orderBy((r) => r.lastUsed, "desc")',
-		replace: '.where((r) => eq(r.person, person))\n\t\t\t\t\t\t\t.orderBy((r) => r.lastUsed, "asc")',
+		find: '.where((r) => eq(r.person, person))\n\t\t\t\t\t\t\t.orderBy((r) => r.lastUsedAt, "desc")',
+		replace: '.where((r) => eq(r.person, person))\n\t\t\t\t\t\t\t.orderBy((r) => r.lastUsedAt, "asc")',
 		tests: ["plugins/sign-in/test/mine.test.ts"],
 	},
 	{
@@ -446,8 +471,8 @@ const MUTATIONS: readonly Mutation[] = [
 		rule: "the page's holds are keyed by plugin and place",
 		file: "plugins/things/page-holds.ts",
 		// biome-ignore lint/suspicious/noTemplateCurlyInString: the source text searched for, a template literal there.
-		find: "key: `${plugin}:${place}`",
-		replace: "key: plugin",
+		find: "key: `${item.plugin}:${place}`",
+		replace: "key: item.plugin",
 		tests: ["plugins/things/test/page-holds.test.ts"],
 	},
 	{
@@ -481,8 +506,8 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "the sign-in plugin's mark survives a rebuild of the plugin",
 		file: "plugins/sign-in/sign-ins.ts",
-		find: 'Symbol.for("@earendil-works/p4-sign-in.issued")',
-		replace: 'Symbol("@earendil-works/p4-sign-in.issued")',
+		find: 'Symbol.for(signInPlugin.id("issued"))',
+		replace: 'Symbol(signInPlugin.id("issued"))',
 		tests: ["plugins/sign-in/test/sign-out.test.ts"],
 	},
 	{
@@ -523,9 +548,9 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "the sign-out route answers 204 for a sign-in a request just before ended",
 		file: "plugins/sign-in/sign-out.ts",
-		find: "await (await ctx.get(SignIns, {})).revoke({ person: principal.id, id: principal.signIn }, ctx);",
+		find: "await (await ctx.get(SignIns, {})).revoke(\n\t\t\t\t\t\t\t{ person: principal.person, signIn: principal.signIn },\n\t\t\t\t\t\t\tctx,\n\t\t\t\t\t\t);",
 		replace:
-			'if (!(await (await ctx.get(SignIns, {})).revoke({ person: principal.id, id: principal.signIn }, ctx))) throw forbidden("x");',
+			'if (!(await (await ctx.get(SignIns, {})).revoke({ person: principal.person, signIn: principal.signIn }, ctx))) throw forbidden("x");',
 		tests: ["plugins/sign-in/test/sign-out.test.ts"],
 	},
 	{
@@ -622,23 +647,18 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "ERNDL-1254 phone: a View sheet asked for closes when the page's view changes in place",
 		file: `${C}/phone-bar.tsx`,
-		find: "if (askedOn.current !== undefined && askedOn.current.view !== props.view) close();",
+		find: "if (askedOn.current !== undefined && (askedOn.current.shown !== props.shown || !offers)) close();",
 		replace: "",
 		tests: [`${C}/test/phone-bar.test.ts`],
 		fails: "[data-view-sheet]",
 	},
-	{
-		rule: "ERNDL-1254 phone: the view a View sheet was asked for on is kept while it opens",
-		file: `${C}/phone-bar.tsx`,
-		find: "if (askedOn.current !== undefined && askedOn.current.view !== props.view) close();",
-		replace:
-			'if (askedOn.current !== undefined && askedOn.current.view !== props.view) { if (sheet.isOpen("view")) close(); else askedOn.current = { view: props.view }; }',
-		tests: [`${C}/test/phone-bar.test.ts`],
-	},
+	// No rule for "the view a View sheet was asked for on is kept while it opens": equivalent (a view change changes the
+	// address, whose navigation ends an opening; with nothing left to offer the effect runs again and closes it once
+	// open).
 	{
 		rule: "ERNDL-1254 phone: a View sheet stays while the page's view stays",
 		file: `${C}/phone-bar.tsx`,
-		find: "askedOn.current.view !== props.view",
+		find: "askedOn.current.shown !== props.shown",
 		replace: "true",
 		tests: [`${C}/test/view-menu.test.ts`],
 	},
@@ -733,10 +753,9 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "ERNDL-1409 the switcher lists the path's apps first",
 		file: `${C}/switcher.ts`,
-		find: "return [...onPath, ...globals, ...elsewhere];",
-		replace: "return [...globals, ...onPath, ...elsewhere];",
+		find: "return [...onPath, ...appsGroup, ...elsewhere];",
+		replace: "return [...appsGroup, ...onPath, ...elsewhere];",
 		tests: [`${C}/test/workspace-switcher.test.ts`],
-		fails: "test-app.global@ test-app.nested@",
 	},
 	{
 		rule: "ERNDL-1409 the switcher lists an inert root on the current path",
@@ -744,7 +763,7 @@ const MUTATIONS: readonly Mutation[] = [
 		find: "if (at === nearest) return [rootEntry(app, row, current)];",
 		replace: "if (at === nearest && row.present) return [rootEntry(app, row, current)];",
 		tests: [`${C}/test/workspace-switcher.test.ts`],
-		fails: "test-app.app@",
+		fails: "p4-test-app.app@",
 	},
 	{
 		rule: "ERNDL-1409 the outer of two roots of one app on the path opens at its own address",
@@ -760,20 +779,20 @@ const MUTATIONS: readonly Mutation[] = [
 		find: "\t\tif (!row.present) return [];\n",
 		replace: "",
 		tests: [`${C}/test/workspace-switcher.test.ts`],
-		fails: "test-app.global@",
+		fails: "p4-test-app.global@",
 	},
 	{
 		rule: "ERNDL-1409 an inert outer root another reader root reaches stays listed inside the inner app",
 		file: `${C}/switcher.ts`,
-		find: "const listed = new Set(here.map(({ root }) => root.id));",
-		replace: "const listed = new Set(path.map(({ id }) => id));",
+		find: "const listed = new Set(here.map(({ root }) => root.workspace));",
+		replace: "const listed = new Set(path.map(({ workspace }) => workspace));",
 		tests: [`${C}/test/workspace-switcher.test.ts`],
-		fails: "test-app.app@",
+		fails: "p4-test-app.app@",
 	},
 	{
 		rule: "ERNDL-1409 the desktop switcher's entries are links to their destinations",
 		file: `${C}/workspace-switcher.tsx`,
-		find: "href={props.path}",
+		find: "href={props.href}",
 		replace: "href={undefined}",
 		tests: [`${C}/test/workspace-switcher.test.ts`],
 	},
@@ -788,15 +807,46 @@ const MUTATIONS: readonly Mutation[] = [
 	{
 		rule: "ERNDL-1409 the switcher groups each anchored app's roots under its title",
 		file: `${C}/workspace-switcher.tsx`,
-		find: 'group: (group) => (group.kind === "global" ? t("apps") : text(group.app.title)),',
+		find: 'group: (group) => (group.kind === "apps" ? t("apps") : text(group.app.title)),',
 		replace: 'group: () => t("apps"),',
 		tests: [`${C}/test/workspace-switcher.test.ts`],
 	},
 	{
 		rule: "ERNDL-1409 the switcher names an anchored app's root by its workspace",
 		file: `${C}/workspace-switcher.tsx`,
-		find: 'entry: (entry) => (entry.kind === "global" ? text(entry.app.title) : entry.root.name),',
-		replace: "entry: (entry) => text(entry.app.title),",
+		find: 'group.kind === "apps" || entry.kind === "global" ? text(entry.app.title) : entry.root.name,',
+		replace: "text(entry.app.title),",
+		tests: [`${C}/test/workspace-switcher.test.ts`],
+	},
+	{
+		rule: "ERNDL-1507 an entry under Apps is named by its app",
+		file: `${C}/workspace-switcher.tsx`,
+		find: 'group.kind === "apps" || entry.kind === "global" ? text(entry.app.title) : entry.root.name,',
+		replace: 'entry.kind === "global" ? text(entry.app.title) : entry.root.name,',
+		tests: [`${C}/test/workspace-switcher.test.ts`],
+		fails: "Apps:Launcher,App,Nested",
+	},
+	{
+		rule: "ERNDL-1507 an app reaching one place is one entry under Apps",
+		file: `${C}/switcher.ts`,
+		find: "if (entries.length === 1) (here.length > 0 ? oneHere : oneThere).push(entries[0]!);\n\t\telse ",
+		replace: "",
+		tests: [`${C}/test/workspace-switcher.test.ts`],
+		fails: "group:apps=Apps:App,Global,Launcher,Nested",
+	},
+	{
+		rule: "ERNDL-1507 an app reaching two or more places keeps a group of its own",
+		file: `${C}/switcher.ts`,
+		find: "if (entries.length === 1)",
+		replace: "if (entries.length >= 1)",
+		tests: [`${C}/test/workspace-switcher.test.ts`],
+		fails: "group:p4-test-app.nested=Nested:Nested place,Second place",
+	},
+	{
+		rule: "ERNDL-1507 Apps lists the one-place apps on the path before the global apps",
+		file: `${C}/switcher.ts`,
+		find: "const inApps = [...oneHere, ...global, ...oneThere];",
+		replace: "const inApps = [...global, ...oneHere, ...oneThere];",
 		tests: [`${C}/test/workspace-switcher.test.ts`],
 	},
 	{
@@ -812,7 +862,7 @@ const MUTATIONS: readonly Mutation[] = [
 		find: "const onPath = (path ?? []).flatMap(",
 		replace: "const onPath = ([] as readonly PathRow[]).flatMap(",
 		tests: [`${C}/test/workspace-switcher.test.ts`],
-		fails: "test-app.global@ test-app.app@",
+		fails: "p4-test-app.global@ p4-test-app.app@",
 	},
 	{
 		rule: "ERNDL-1409 the switcher reaches the roots below the reader's roots",
@@ -820,13 +870,13 @@ const MUTATIONS: readonly Mutation[] = [
 		find: "const under = (rows ?? []).map(",
 		replace: "const under = ([] as NonNullable<typeof rows>).map(",
 		tests: [`${C}/test/workspace-switcher.test.ts`],
-		fails: "test-app.nested@",
+		fails: "p4-test-app.nested@",
 	},
 	{
 		rule: "ERNDL-1409 an inert root reached opens the reader's own root inside the app",
 		file: `${C}/app-reach.tsx`,
-		find: "return [{ ...self, opens: path.map(({ id }) => id) }];",
-		replace: "return [{ ...self, opens: path.slice(0, at + 1).map(({ id }) => id) }];",
+		find: "return [{ ...self, opens: path.map(({ workspace }) => workspace) }];",
+		replace: "return [{ ...self, opens: path.slice(0, at + 1).map(({ workspace }) => workspace) }];",
 		tests: [`${C}/test/workspace-switcher.test.ts`],
 		fails: "location.pathname + location.search ===",
 	},
@@ -887,6 +937,116 @@ const MUTATIONS: readonly Mutation[] = [
 		find: 'new Set(["t", "p", "g", "settings", PIECE])',
 		replace: 'new Set(["t", "p", "g", "settings"])',
 		tests: ["test/route.test.ts"],
+	},
+	{
+		rule: "ERNDL-1209 the bar: sticks at the titlebar area's top",
+		file: `${C}/frame.module.css`,
+		find: "\tinset-block-start: var(--titlebar-area-y, 0px);\n\tz-index: 1;",
+		replace: "\tinset-block-start: 0;\n\tz-index: 1;",
+		tests: [`${C}/test/frame.test.ts`],
+		fails: "scrolled",
+	},
+	{
+		rule: "ERNDL-1209 the bar: starts at the titlebar area's top, the main area below it",
+		file: `${C}/frame.module.css`,
+		find: "\tmargin-block-start: var(--titlebar-area-y, 0px);\n\t/* Physical sides",
+		replace: "\t/* Physical sides",
+		tests: [`${C}/test/frame.test.ts`],
+	},
+	{
+		rule: "ERNDL-1209 the bar: the titlebar area's height",
+		file: `${C}/frame.module.css`,
+		find: "\tblock-size: var(--titlebar-area-height, var(--semantic-dimension-size-top-navigation));\n",
+		replace: "",
+		tests: [`${C}/test/frame.test.ts`],
+	},
+	{
+		rule: "ERNDL-1209 the bar: at least a touch target's height",
+		file: `${C}/frame.module.css`,
+		find: "\tmin-block-size: 44px;\n",
+		replace: "",
+		tests: [`${C}/test/frame.test.ts`],
+	},
+	{
+		rule: "ERNDL-1209 the phone bar: at least its buttons' height",
+		file: `${C}/frame.module.css`,
+		find: "\tmin-block-size: var(--semantic-dimension-size-x-large);\n",
+		replace: "",
+		tests: [`${C}/test/frame.test.ts`],
+	},
+	{
+		rule: "ERNDL-1209 the bar: its content before the area's end",
+		file: `${C}/frame.module.css`,
+		find: "\tpadding-right: max(",
+		replace: "\tpadding-right: min(",
+		tests: [`${C}/test/frame.test.ts`],
+	},
+	{
+		rule: "ERNDL-1209 the bar: its content after the area's start",
+		file: `${C}/frame.module.css`,
+		find: "\tpadding-left: max(var(--semantic-dimension-space-padding-x-large), var(--titlebar-area-x, 0px));",
+		replace: "\tpadding-left: var(--semantic-dimension-space-padding-x-large);",
+		tests: [`${C}/test/frame.test.ts`],
+	},
+	{
+		rule: "ERNDL-1209 the bar: marked for dragging",
+		file: `${C}/frame.module.css`,
+		find: "\t--app-region: drag;\n",
+		replace: "",
+		tests: [`${C}/test/frame.test.ts`],
+		fails: "the window drags from the bar's empty parts",
+	},
+	{
+		rule: "ERNDL-1209 a whole-page view: its area at the titlebar area's top",
+		file: `${C}/frame.module.css`,
+		find: '.frame[data-area="page"] > .main {\n\tmargin-block-start: var(--titlebar-area-y, 0px);\n}\n',
+		replace: "",
+		tests: [`${C}/test/frame.test.ts`],
+	},
+	{
+		rule: "ERNDL-1209 the corner button: at the titlebar area's top",
+		file: `${C}/corner-button.module.css`,
+		find: "\ttop: calc(var(--titlebar-area-y, 0px) + var(--semantic-dimension-space-padding-medium));",
+		replace: "\ttop: var(--semantic-dimension-space-padding-medium);",
+		tests: [`${C}/test/corner-button.test.ts`],
+	},
+	{
+		rule: "ERNDL-1209 the corner button: at the titlebar area's end",
+		file: `${C}/corner-button.module.css`,
+		find: "\t\t100% -\n\t\tvar(--titlebar-area-x, 0px) -\n\t\tvar(--titlebar-area-width, 100%)",
+		replace: "\t\t0px",
+		tests: [`${C}/test/corner-button.test.ts`],
+	},
+	{
+		rule: "ERNDL-1209 a sheet's drawer: out of the top inset and the titlebar area",
+		file: `plugins/things/sheet-frame.module.css`,
+		find: "\tblock-size: calc(100dvh - var(--drawer-top));",
+		replace: "\tblock-size: 100dvh;",
+		tests: [`${C}/test/page-sheets.test.ts`],
+	},
+	{
+		rule: "ERNDL-1209 a sheet's drawer: out of the top inset",
+		file: "plugins/things/sheet-frame.module.css",
+		find: "\t--drawer-top: max(\n\t\tvar(--safe-area-inset-top, 0px),\n",
+		replace: "\t--drawer-top: max(\n",
+		tests: [`${C}/test/page-sheets.test.ts`],
+	},
+	{
+		rule: "ERNDL-1209 a sheet's drawer: out of the titlebar area",
+		file: "plugins/things/sheet-frame.module.css",
+		find:
+			"\t\tvar(--safe-area-inset-top, 0px),\n" +
+			"\t\tcalc(var(--titlebar-area-y, 0px) + var(--titlebar-area-height, 0px))\n",
+		replace: "\t\tvar(--safe-area-inset-top, 0px)\n",
+		tests: [`${C}/test/page-sheets.test.ts`],
+	},
+	{
+		rule: "ERNDL-1524: /me's heading marks an owner",
+		file: `${C}/me-page.tsx`,
+		find: '{me?.kind === "person" && me.owner ? (',
+		replace: "{false ? (",
+		tests: [`${C}/test/me-page.test.ts`],
+		fails: "[data-me-owner]",
 	},
 ];
 

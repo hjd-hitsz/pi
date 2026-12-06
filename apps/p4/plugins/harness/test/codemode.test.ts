@@ -7,7 +7,7 @@
 // a safe one cut off run again, an unsafe one `interrupted`), also while it waits on a parked nested call, which holds
 // its invocation; a computing script blocks no other conversation, Stop ends it at once, `timeout_ms` at its deadline,
 // the heap cap with an out-of-memory error; a changed heap cap ends an interrupted script ("the sandbox changed"); the
-// sandbox and the harness are collected after close. Tutorial chapter 02 runs through code mode on the notes plugin's
+// sandbox and the harness are collected after close. The notes tools run through code mode on the notes plugin's
 // real part (`kindServer`: real references, held as the session's worker) installed as the harness installs it.
 
 import assert from "node:assert/strict";
@@ -21,12 +21,13 @@ import type { Worker } from "node:worker_threads";
 import {
 	type Context,
 	BACKGROUND_CONTEXT as context,
-	defineThing,
 	invalid,
 	obj,
+	plugin,
 	str,
 	untilAborted,
 } from "@earendil-works/p4/v1";
+import { ids } from "@earendil-works/p4/v1/testing";
 import {
 	CodemodeSandbox,
 	type CodemodeSandboxBase,
@@ -64,8 +65,11 @@ import {
 	ModelProviderKind,
 	PROVIDER,
 	partFacet,
+	SENDER,
 	SETTINGS,
 } from "./world.ts";
+
+const testNames = plugin("test");
 
 let world: HarnessWorld | undefined;
 
@@ -75,7 +79,7 @@ afterEach(async () => {
 });
 
 /** The test kind: shelves of books, in the namespace `shelf`. */
-const Shelf = defineThing("test.shelf", { version: 1, ticks: {}, input: obj({}) });
+const Shelf = testNames.thing("shelf", { version: 1, ticks: {}, input: obj({}) });
 
 /** The shelf kind's namespace. */
 const NAMESPACE = { name: "shelf", description: "Shelves of books." };
@@ -128,7 +132,7 @@ const answer = (text: string) => fauxAssistantMessage([fauxText(text)]);
 
 /** Submits `text` to the main conversation; its submission's id. */
 const submit = (harness: OpenHarness, text: string, requestId: string) =>
-	harness.submit(undefined, { text, requestId }, context);
+	harness.submit(undefined, { text, requestId, author: SENDER }, context);
 
 /** Submits `text` and waits until it is answered; its status. */
 async function ask(harness: OpenHarness, text: string, requestId: string): Promise<string> {
@@ -645,19 +649,19 @@ describe("closing", () => {
 	});
 });
 
-describe("tutorial chapter 02 through code mode", () => {
+describe("the notes tools through code mode", () => {
 	// The notes plugin's real part, given the agent's real references (held as the session's worker), installed as the
 	// harness installs a kind's part, in Durable with code mode; the end-to-end walk on a test server is ERNDL-1250's.
 	const ROOT = fileURLToPath(new URL("../../notes/", import.meta.url));
-	const AGENT = { kind: "agent", session: "s1" } as const;
+	const AGENT = { kind: "agent", session: ids.session("s1") } as const;
 	const SCRIPT = (titles: readonly string[]) =>
 		[
 			"const books = await tools.notes_list({});",
 			'const groceries = books.find((book) => book.name === "Groceries");',
-			"const page = await tools.notes_read({ notebook: groceries.id });",
+			"const page = await tools.notes_read({ notebook: groceries.notebook });",
 			`for (const text of ${JSON.stringify(titles)}) {`,
 			"  if (!page.rows.some((note) => note.text === text)) {",
-			'    try { await tools.notes_write({ notebook: groceries.id, change: { kind: "add", text } }); }',
+			'    try { await tools.notes_write({ notebook: groceries.notebook, change: { kind: "add", text } }); }',
 			'    catch (error) { return "refused " + text + ": " + error.message; }',
 			"    await tools.pause({});",
 			"  }",
@@ -672,12 +676,12 @@ describe("tutorial chapter 02 through code mode", () => {
 			context,
 		);
 		try {
-			const s1 = await n.workspace("s1");
+			const s1 = await n.workspace(ids.session("s1"));
 			const groceries = await n.thingIn(s1, "Groceries");
 			const ann = await n.person("Ann", s1);
 			const notes = async () => n.holding(ann, s1, groceries, async (ref, ctx) => (await ref.page!({}, ctx)).rows);
 			for (const takeBack of [false, true]) {
-				await n.giving({ session: "s1", workspace: s1 }, [groceries], async (part: HarnessPart) => {
+				await n.giving({ session: ids.session("s1"), workspace: s1 }, [groceries], async (part: HarnessPart) => {
 					let pauses = 0;
 					const pause = defineExtension({
 						name: "test.pause",
@@ -696,7 +700,7 @@ describe("tutorial chapter 02 through code mode", () => {
 							}),
 						],
 					});
-					const kind = extensionOf(NotesKind.name, part, part.tasks);
+					const kind = extensionOf(NotesKind.name, part, part.tasks, part.hooks);
 					const opened = await durableWith(new MemoryStorage(), fromSource, [kind, pause]);
 					try {
 						const titles = takeBack ? ["Milk", "Bread"] : ["Eggs", "Coffee"];
